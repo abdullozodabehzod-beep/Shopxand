@@ -7,13 +7,11 @@ import MobileMenu from './MobileMenu';
 import VoiceSearch from './VoiceSearch';
 import { useTheme } from '../context/ThemeContext';
 import CurrencySwitcher from './CurrencySwitcher';
-import { useCurrency } from '../context/CurrencyContext';
 import { BLOCKS, pick } from '../data/categories';
 import { useBackClose } from '../utils/backClose';
 
 
-function Header({ user, onOpenAuth, onOpenCart, onSearchSelect, onSearch, products, onOpenFavorites, onOpenOrders, setShowPhotoSearch, onSelectCategory, onSelectBlock, onSelectItem, setShowLogout, onOpenWishlist, onOpenProfile, onOpenCatalog }) {
-  const { currency, changeCurrency, rates } = useCurrency();
+function Header({ user, onOpenAuth, onOpenCart, onSearchSelect, onSearch, products, onOpenFavorites, onOpenOrders, setShowPhotoSearch, onSelectCategory, onSelectBlock, onSelectItem, onOpenWishlist, onOpenProfile, onOpenCatalog, cartCount = 0 }) {
   const { lang, t, tr } = useLanguage();
   const [showLangModal, setShowLangModal] = useState(false);
   const [showCityModal, setShowCityModal] = useState(false);
@@ -45,7 +43,7 @@ function Header({ user, onOpenAuth, onOpenCart, onSearchSelect, onSearch, produc
               </div>
               <CurrencySwitcher />
                <button className="theme-toggle" onClick={toggleTheme}>
-              {darkMode ? '☀️' : '🌙'}
+              {darkMode ? <i className="fa-solid fa-sun"></i> : <i className="fa-solid fa-moon"></i>}
             </button>
             </div>
           </div>
@@ -90,12 +88,13 @@ function Header({ user, onOpenAuth, onOpenCart, onSearchSelect, onSearch, produc
                   <i className="fas fa-box"></i>
                   <span>{t('orders')}</span>
                 </a>
-                <a href="#" className="header__action" onClick={(e) => { e.preventDefault(); if (!user) { onOpenAuth(); return; } onOpenFavorites(); }}>
+                <a href="#" className="header__action" onClick={(e) => { e.preventDefault(); onOpenFavorites(); }}>
                   <i className="fas fa-heart"></i>
                   <span>{t('favorites')}</span>
                 </a>
                 <a href="#" className="header__action header__action--cart" onClick={(e) => { e.preventDefault(); onOpenCart(); }}>
                   <i className="fas fa-shopping-cart"></i>
+                  {cartCount > 0 && <span className="header__cart-count">{cartCount}</span>}
                   <span>{t('cart')}</span>
                 </a>
                 <a href="#" className="header__action" onClick={(e) => { e.preventDefault(); onOpenWishlist(); }}>
@@ -111,7 +110,7 @@ function Header({ user, onOpenAuth, onOpenCart, onSearchSelect, onSearch, produc
              {/* Кнопка входа на мобильном */}
             <a href="#" className="header__action header__login--mobile" onClick={(e) => { 
               e.preventDefault(); 
-              user ? setShowLogout(true) : onOpenAuth(); 
+              user ? onOpenProfile() : onOpenAuth(); 
             }}>
               <i className={`fas ${user ? 'fa-user-check' : 'fa-user'}`}></i>
             </a>
@@ -134,7 +133,7 @@ function Header({ user, onOpenAuth, onOpenCart, onSearchSelect, onSearch, produc
               {BLOCKS.map(block => (
                 <div key={block.key} className="catalog-dropdown__col">
                   <a href="#" className="catalog-dropdown__category" onClick={(e) => { e.preventDefault(); onSelectBlock(block); setShowCatalog(false); }}>
-                    <span className="catalog-dropdown__emoji">{block.icon}</span><span>{pick(block.title, lang)}</span>
+                    <span className="catalog-dropdown__emoji"><i className={'fa-solid ' + block.icon}></i></span><span>{pick(block.title, lang)}</span>
                   </a>
                   <ul className="catalog-dropdown__sub">
                     {block.items.slice(0, 5).map((item, i) => (

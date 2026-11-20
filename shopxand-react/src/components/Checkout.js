@@ -1,46 +1,46 @@
 import React, { useState } from 'react';
 import { useCurrency } from '../context/CurrencyContext';
 import { useLanguage } from '../context/LanguageContext';
+import { showToast } from '../utils/toast';
+
+// Адрес по умолчанию из профиля подставляется сам
+const loadSavedAddress = () => { try { return JSON.parse(localStorage.getItem('shopxand_address') || '{}') || {}; } catch (e) { return {}; } };
 
 function Checkout({ cart, user, onPlaceOrder, onClose }) {
   const { tr } = useLanguage();
   const { formatPrice } = useCurrency();
+  const saved = loadSavedAddress();
   const [step, setStep] = useState(1);
   const [form, setForm] = useState({
     name: user?.name || '',
     phone: user?.phone || '',
-    city: 'Душанбе',
-    address: ''
+    city: saved.city || 'Душанбе',
+    address: saved.address || ''
   });
-  const [delivery, setDelivery] = useState('courier');
+  const [delivery] = useState('courier');
   const [payment, setPayment] = useState('dc');
   const [orderId, setOrderId] = useState('');
+  const [sending, setSending] = useState(false);
+  const [doneTotal, setDoneTotal] = useState(0);
 
   const total = cart.reduce((s, i) => s + i.price * i.quantity, 0) + (delivery === 'courier' ? 30 : 0);
 
-     const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!form.name || !form.phone || !form.address) {
-      const toast = document.createElement('div');
-      toast.style.cssText = 'position:fixed;top:20px;right:20px;background:#ff4757;color:#fff;padding:14px 22px;border-radius:12px;z-index:99999;font-size:14px;font-weight:600;box-shadow:0 10px 40px rgba(0,0,0,0.3);animation:slideInRight 0.4s ease forwards;';
-      toast.textContent = '❌ ' + tr('Заполните все поля');
-      document.body.appendChild(toast);
-      setTimeout(() => toast.remove(), 2500);
+      showToast(tr('Заполните все поля'), 'error');
       return;
     }
-    
-    const newOrderId = 'SX-' + Date.now().toString().slice(-8);
-    setOrderId(newOrderId);
-    onPlaceOrder(form);
-    setStep(1);
-    onClose();
-    
-    setTimeout(() => {
-      const toast = document.createElement('div');
-      toast.style.cssText = 'position:fixed;top:20px;right:20px;background:#1a1a2e;color:#fff;padding:14px 22px;border-radius:12px;z-index:99999;font-size:14px;font-weight:600;box-shadow:0 10px 40px rgba(0,0,0,0.3);animation:slideInRight 0.4s ease forwards;';
-      toast.textContent = '✅ ' + tr('Заказ') + ' ' + newOrderId + ' ' + tr('оформлен!');
-      document.body.appendChild(toast);
-      setTimeout(() => toast.remove(), 2500);
-    }, 300);
+    if (sending) return;
+    setSending(true);
+    const result = await onPlaceOrder({ ...form, delivery, payment });
+    setSending(false);
+    if (result && result.ok) {
+      setOrderId(result.order.id);
+      setDoneTotal(result.order.total);
+      setStep(3);
+    } else {
+      showToast((result && result.error) || tr('Ошибка сервера'), 'error');
+    }
   };
   return (
     <div className="checkout-modal active">
@@ -181,7 +181,7 @@ function Checkout({ cart, user, onPlaceOrder, onClose }) {
                 <button className="checkout-btn checkout-btn--outline" onClick={() => setStep(1)}>
                   {tr('Назад')}
                 </button>
-                <button className="checkout-btn checkout-btn--success" onClick={handleSubmit}>
+                <button className="checkout-btn checkout-btn--success" onClick={handleSubmit} disabled={sending}>
                   {tr('Подтвердить заказ')} <i className="fas fa-check"></i>
                 </button>
               </div>
@@ -198,7 +198,7 @@ function Checkout({ cart, user, onPlaceOrder, onClose }) {
                   <div className="checkout-success__row"><span>{tr('Имя:')}</span><span>{form.name}</span></div>
                   <div className="checkout-success__row"><span>{tr('Телефон:')}</span><span>{form.phone}</span></div>
                   <div className="checkout-success__row"><span>{tr('Адрес:')}</span><span>{form.address}</span></div>
-                  <div className="checkout-success__row"><span>{tr('Сумма:')}</span><span>{formatPrice(total)}</span></div>
+                  <div className="checkout-success__row"><span>{tr('Сумма:')}</span><span>{formatPrice(doneTotal)}</span></div>
                 </div>
                 <button className="checkout-btn" onClick={onClose}>{tr('Вернуться в магазин')}</button>
               </div>

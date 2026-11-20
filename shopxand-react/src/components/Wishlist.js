@@ -33,7 +33,7 @@ function Wishlist({ onClose, onAddToCart }) {
   };
 
   const shareWishlist = () => {
-    const text = '🎁 ' + tr('Мой список желаний из ShopXand:') + '\n\n' + 
+    const text = tr('Мой список желаний из ShopXand:') + '\n\n' + 
       wishlist.map((item, i) => `${i+1}. ${item.name} — ${item.price} с.`).join('\n');
     
     if (navigator.share) {
@@ -49,7 +49,7 @@ function Wishlist({ onClose, onAddToCart }) {
       <div className="wishlist-panel__overlay" onClick={onClose}></div>
       <div className="wishlist-panel__content">
         <div className="wishlist-panel__header">
-          <h3>🎁 {tr('Список желаний')}</h3>
+          <h3><i className="fa-solid fa-gift"></i> {tr('Список желаний')}</h3>
           <button onClick={onClose}><i className="fas fa-times"></i></button>
         </div>
 
@@ -74,7 +74,7 @@ function Wishlist({ onClose, onAddToCart }) {
         <div className="wishlist-panel__items">
           {wishlist.length === 0 ? (
             <div className="wishlist-panel__empty">
-              <span>🎁</span>
+              <span><i className="fa-solid fa-gift"></i></span>
               <p>{tr('Ваш список желаний пуст')}</p>
               <p>{tr('Добавьте товары которые хотите купить')}</p>
             </div>

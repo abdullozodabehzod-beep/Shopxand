@@ -13,15 +13,15 @@ function Footer() {
           </div>
           <div className="footer__col">
             <h4>{tr('Информация')}</h4>
-            <a href="/delivery">🚚 {tr('Доставка и оплата')}</a>
-            <a href="/about">ℹ️ {tr('О нас')}</a>
-            <a href="/contact">📞 {tr('Контакты')}</a>
+            <a href="/delivery"><i className="fa-solid fa-truck-fast"></i> {tr('Доставка и оплата')}</a>
+            <a href="/about"><i className="fa-solid fa-circle-info"></i> {tr('О нас')}</a>
+            <a href="/contact"><i className="fa-solid fa-headset"></i> {tr('Контакты')}</a>
           </div>
           <div className="footer__col">
             <h4>{tr('Контакты')}</h4>
-            <a href="tel:+992300003230">📱 +992 300 003 230</a>
-            <a href="https://wa.me/992300003230">💬 WhatsApp</a>
-            <a href="https://t.me/shopxand">📧 Telegram</a>
+            <a href="tel:+992300003230"><i className="fa-solid fa-phone"></i> +992 300 003 230</a>
+            <a href="https://wa.me/992300003230" target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-whatsapp"></i> WhatsApp</a>
+            <a href="https://t.me/shopxand" target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-telegram"></i> Telegram</a>
           </div>
         </div>
         <div className="footer__bottom">

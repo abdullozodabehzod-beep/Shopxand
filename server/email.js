@@ -1,12 +1,12 @@
 const nodemailer = require('nodemailer');
 
 // Настройка Gmail (замени на свои данные)
+const { EMAIL_USER, EMAIL_PASS } = require('./config');
+
+// Логин и пароль приложения Gmail задаются в Render → Environment (EMAIL_USER, EMAIL_PASS)
 const transporter = nodemailer.createTransport({
     service: 'gmail',
-    auth: {
-        user: ' abdullozodabehzod@gmail.com',  // ← ТВОЙ GMAIL
-        pass: 'dfra cdlk eyuc icog'       // ← ПАРОЛЬ ПРИЛОЖЕНИЯ (не обычный пароль!)
-    }
+    auth: { user: EMAIL_USER, pass: EMAIL_PASS }
 });
 
 /**
@@ -16,9 +16,10 @@ const transporter = nodemailer.createTransport({
  * @param {string} html - HTML-содержимое письма
  */
 async function sendEmail(to, subject, html) {
+    if (!EMAIL_USER || !EMAIL_PASS) { console.log('Почта не настроена (EMAIL_USER / EMAIL_PASS)'); return false; }
     try {
         const info = await transporter.sendMail({
-            from: '"ShopXand" < abdullozodabehzod@gmail.com>',
+            from: '"ShopXand" <' + EMAIL_USER + '>',
             to: to,
             subject: subject,
             html: html

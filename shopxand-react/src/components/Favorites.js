@@ -23,7 +23,7 @@ function Favorites({ favorites, onRemove, onAddToCart, onClose }) {
         <div className="fav-panel__items">
           {favorites.length === 0 ? (
             <div className="fav-panel__empty">
-              <span className="fav-panel__empty-icon">💖</span>
+              <span className="fav-panel__empty-icon"><i className="fa-solid fa-heart"></i></span>
               <h4>{tr('В избранном пусто')}</h4>
               <p>{tr('Добавляйте товары, нажимая на сердечко')}</p>
             </div>

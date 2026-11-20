@@ -5,6 +5,8 @@ const path = require('path');
 const fs = require('fs');
 const mongoose = require('mongoose');
 const Product = require('../models/Product');
+const Upload = require('../models/Upload');
+const { adminOnly } = require('../middleware/auth');
 
 // Папка uploads
 const uploadDir = path.join(__dirname, '..', 'uploads');
@@ -53,7 +55,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST добавить (multipart/form-data — с файлом)
-router.post('/', upload.single('img'), async (req, res) => {
+router.post('/', adminOnly, upload.single('img'), async (req, res) => {
     try {
         const { name, cat, price, oldPrice, desc } = req.body;
 
@@ -63,6 +65,11 @@ router.post('/', upload.single('img'), async (req, res) => {
         if (!req.file) {
             return res.status(400).json({ error: 'Загрузите фото товара' });
         }
+
+        // Копия фото в базе: файлы на диске Render стираются при перезапуске
+        try {
+            await Upload.create({ name: req.file.filename, mime: req.file.mimetype, data: fs.readFileSync(req.file.path) });
+        } catch (e) { console.log('Не удалось сохранить фото в базе:', e.message); }
 
         const product = await Product.create({
             name: name.trim(),
@@ -81,7 +88,7 @@ router.post('/', upload.single('img'), async (req, res) => {
 });
 
 // PUT обновить (цена, старая цена, название, категория, описание)
-router.put('/:id', async (req, res) => {
+router.put('/:id', adminOnly, async (req, res) => {
     try {
         const { price, oldPrice, name, cat, desc } = req.body;
         const update = {};
@@ -102,7 +109,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // PUT рейтинг (сохранено из старого)
-router.put('/:id/rating', async (req, res) => {
+router.put('/:id/rating', adminOnly, async (req, res) => {
     try {
         await Product.findByIdAndUpdate(req.params.id, {
             rating: req.body.rating,
@@ -115,7 +122,7 @@ router.put('/:id/rating', async (req, res) => {
 });
 
 // DELETE — удаляем товар и файл
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', adminOnly, async (req, res) => {
     try {
         const id = req.params.id;
         let product = null;
@@ -127,6 +134,7 @@ router.delete('/:id', async (req, res) => {
         }
 
         if (product && product.img && product.img.startsWith('/uploads/')) {
+            try { await Upload.deleteOne({ name: path.basename(product.img) }); } catch (e) { /* ignore */ }
             const filePath = path.join(__dirname, '..', product.img);
             if (fs.existsSync(filePath)) {
                 try { fs.unlinkSync(filePath); } catch (e) { console.log('Не удалось удалить файл:', e.message); }

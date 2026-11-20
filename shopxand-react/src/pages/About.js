@@ -1,12 +1,14 @@
 import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import PageTopBar from '../components/PageTopBar';
 
 function About() {
   const { tr } = useLanguage();
   return (
     <div className="page-container">
+      <PageTopBar />
       <div className="page-hero" style={{background: 'linear-gradient(135deg, #1a1a2e, #333)'}}>
-        <h1>ℹ️ {tr('О компании ShopXand')}</h1>
+        <h1><i className="fa-solid fa-circle-info"></i> {tr('О компании ShopXand')}</h1>
         <p>{tr('Ваш надёжный интернет-магазин в Таджикистане')}</p>
       </div>
 
@@ -20,32 +22,32 @@ function About() {
         
         <div className="features-grid">
           <div className="feature-item">
-            <span className="feature-icon">💰</span>
+            <span className="feature-icon"><i className="fa-solid fa-coins"></i></span>
             <h3>{tr('Цены без наценок')}</h3>
             <p>{tr('Прямые поставки из Китая позволяют нам держать цены ниже рыночных на 20-40%')}</p>
           </div>
           <div className="feature-item">
-            <span className="feature-icon">✅</span>
+            <span className="feature-icon"><i className="fa-solid fa-circle-check"></i></span>
             <h3>{tr('Гарантия качества')}</h3>
             <p>{tr('Мы проверяем каждый товар перед отправкой клиенту')}</p>
           </div>
           <div className="feature-item">
-            <span className="feature-icon">🚚</span>
+            <span className="feature-icon"><i className="fa-solid fa-truck-fast"></i></span>
             <h3>{tr('Доставка по всей стране')}</h3>
             <p>{tr('Доставляем в Душанбе, Худжанд, Куляб и другие города Таджикистана')}</p>
           </div>
           <div className="feature-item">
-            <span className="feature-icon">🔒</span>
+            <span className="feature-icon"><i className="fa-solid fa-lock"></i></span>
             <h3>{tr('Оплата при получении')}</h3>
             <p>{tr('Вы платите только когда видите товар — никаких рисков')}</p>
           </div>
           <div className="feature-item">
-            <span className="feature-icon">💬</span>
+            <span className="feature-icon"><i className="fa-solid fa-comments"></i></span>
             <h3>{tr('Поддержка 24/7')}</h3>
             <p>{tr('Отвечаем в Telegram, WhatsApp и по телефону')}</p>
           </div>
           <div className="feature-item">
-            <span className="feature-icon">🔄</span>
+            <span className="feature-icon"><i className="fa-solid fa-arrows-rotate"></i></span>
             <h3>{tr('Лёгкий возврат')}</h3>
             <p>{tr('Возврат в течение 7 дней, если товар не подошёл')}</p>
           </div>
@@ -61,7 +63,7 @@ function About() {
               <p>{tr('Выбираете товар на сайте и оформляете заказ')}</p>
             </div>
           </div>
-          <div className="workflow__arrow">→</div>
+          <div className="workflow__arrow"><i className="fa-solid fa-arrow-right"></i></div>
           <div className="workflow__step">
             <div className="workflow__num">2</div>
             <div>
@@ -69,7 +71,7 @@ function About() {
               <p>{tr('Заказываем товар у производителей в Китае')}</p>
             </div>
           </div>
-          <div className="workflow__arrow">→</div>
+          <div className="workflow__arrow"><i className="fa-solid fa-arrow-right"></i></div>
           <div className="workflow__step">
             <div className="workflow__num">3</div>
             <div>
@@ -77,7 +79,7 @@ function About() {
               <p>{tr('Товар прибывает в Душанбе за 12-18 дней')}</p>
             </div>
           </div>
-          <div className="workflow__arrow">→</div>
+          <div className="workflow__arrow"><i className="fa-solid fa-arrow-right"></i></div>
           <div className="workflow__step">
             <div className="workflow__num">4</div>
             <div>
@@ -103,8 +105,8 @@ function About() {
         </div>
 
         <div className="page-cta">
-          <a href="/" className="cta-btn">🛍️ {tr('Начать покупки')}</a>
-          <a href="/contact" className="cta-btn cta-btn--outline">📞 {tr('Связаться с нами')}</a>
+          <a href="/" className="cta-btn"><i className="fa-solid fa-bag-shopping"></i> {tr('Начать покупки')}</a>
+          <a href="/contact" className="cta-btn cta-btn--outline"><i className="fa-solid fa-phone"></i> {tr('Связаться с нами')}</a>
         </div>
       </div>
     </div>

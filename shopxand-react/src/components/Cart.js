@@ -27,19 +27,19 @@ function Cart({ cart, onRemove, onCheckout, onClose, onUpdateQuantity }) {
         </div>
 
         <div className="cart-panel__items">
-          {addedItem && <div className="cart-added-popup">✅ {addedItem} {tr('добавлен!')}</div>}
+          {addedItem && <div className="cart-added-popup"><i className="fa-solid fa-circle-check"></i> {addedItem} {tr('добавлен!')}</div>}
           {cart.length === 0 ? (
             <div className="cart-panel__empty">
-              <span className="cart-panel__empty-icon">🛒</span>
+              <span className="cart-panel__empty-icon"><i className="fa-solid fa-cart-shopping"></i></span>
               <h4>{tr('Корзина пуста')}</h4>
             </div>
           ) : (
             cart.map(item => (
-              <div key={item._id} className="cart-item">
+              <div key={item.lineId || item._id} className="cart-item">
                   <div className="cart-item__img">
-                    {item.img && item.img !== '📦' ? 
+                    {item.img ? 
                       <img src={item.img} alt="" style={{width:'100%',height:'100%',objectFit:'contain',borderRadius:10}} /> : 
-                      <span>📦</span>
+                      <span><i className="fa-solid fa-box"></i></span>
                     }
                   </div>                
                   <div className="cart-item__info">
@@ -47,11 +47,11 @@ function Cart({ cart, onRemove, onCheckout, onClose, onUpdateQuantity }) {
                   <span className="cart-item__price">{formatPrice(item.price * item.quantity)}</span>
                 </div>
                 <div className="cart-item__quantity">
-              <button className="cart-item__qty-btn" onClick={() => onUpdateQuantity(item._id, item.quantity - 1)}>−</button>
+              <button className="cart-item__qty-btn" onClick={() => onUpdateQuantity(item.lineId || item._id, item.quantity - 1)}>−</button>
               <span className="cart-item__qty-num">{item.quantity}</span>
-              <button className="cart-item__qty-btn" onClick={() => onUpdateQuantity(item._id, item.quantity + 1)}>+</button>
+              <button className="cart-item__qty-btn" onClick={() => onUpdateQuantity(item.lineId || item._id, item.quantity + 1)}>+</button>
             </div>
-                <button className="cart-item__remove" onClick={() => onRemove(item._id)}>
+                <button className="cart-item__remove" onClick={() => onRemove(item.lineId || item._id)}>
                   <i className="fas fa-trash-alt"></i>
                 </button>
               </div>

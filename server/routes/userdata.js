@@ -1,50 +1,36 @@
 const express = require('express');
 const router = express.Router();
-const jwt = require('jsonwebtoken');
-const fs = require('fs');
-const path = require('path');
+const User = require('../models/User');
+const { verifyToken } = require('../middleware/auth');
 
-const SECRET = 'shopxand_secret_key_2024';
-const DATA_FILE = path.join(__dirname, '..', 'data', 'userdata.json');
+const MAX_ITEMS = 100;
+const MAX_BYTES = 400 * 1024;
 
-function getAllData() {
-    if (!fs.existsSync(DATA_FILE)) return {};
-    return JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8'));
+function cleanList(list) {
+    if (!Array.isArray(list)) return [];
+    return list.slice(0, MAX_ITEMS).filter(x => x && typeof x === 'object');
 }
 
-function saveAllData(data) {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
-}
-
-// Сохранить корзину и избранное
-router.post('/sync', (req, res) => {
+// Сохранить корзину и избранное в аккаунт
+router.post('/sync', verifyToken, async (req, res) => {
     try {
-   var token = req.headers['authorization']?.replace('Bearer ', '');
-   if (!token) return res.status(401).json({ error: 'Требуется авторизация' });
-   
-   var decoded = jwt.verify(token, SECRET);
-   var { cart, favorites } = req.body;
-   var allData = getAllData();
-   allData[decoded.id] = { cart: cart || [], favorites: favorites || [] };
-   saveAllData(allData);
-   res.json({ success: true });
+        const cart = cleanList((req.body || {}).cart);
+        const favorites = cleanList((req.body || {}).favorites);
+        if (JSON.stringify({ cart, favorites }).length > MAX_BYTES) return res.status(413).json({ error: 'Слишком много данных' });
+        await User.findByIdAndUpdate(req.user.id, { cart, favorites });
+        res.json({ success: true });
     } catch (err) {
-   res.status(500).json({ error: err.message });
+        res.status(500).json({ error: 'Не удалось сохранить данные' });
     }
 });
 
 // Загрузить корзину и избранное
-router.get('/data', (req, res) => {
+router.get('/data', verifyToken, async (req, res) => {
     try {
-   var token = req.headers['authorization']?.replace('Bearer ', '');
-   if (!token) return res.status(401).json({ error: 'Требуется авторизация' });
-   
-   var decoded = jwt.verify(token, SECRET);
-   var allData = getAllData();
-   var userData = allData[decoded.id] || { cart: [], favorites: [] };
-   res.json(userData);
+        const user = await User.findById(req.user.id);
+        res.json({ cart: (user && user.cart) || [], favorites: (user && user.favorites) || [] });
     } catch (err) {
-   res.status(500).json({ error: err.message });
+        res.status(500).json({ error: 'Не удалось загрузить данные' });
     }
 });
 

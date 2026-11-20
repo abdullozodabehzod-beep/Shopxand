@@ -1,0 +1,109 @@
+diff --git a/shopxand-react/src/App.css b/shopxand-react/src/App.css
+index 6ed79c0..48b2861 100644
+--- a/shopxand-react/src/App.css
++++ b/shopxand-react/src/App.css
+@@ -7725,30 +7725,35 @@ body {
+ }
+ 
+ .chatbot__btn {
+-    position: fixed; 
+-    bottom: 100px; 
+-    left: 24px; /* ← слева */
+-    width: 56px; 
+-    height: 56px; 
++    position: fixed;
++    bottom: 24px;
++    left: 50%;
++    transform: translateX(-50%);
++    width: 56px;
++    height: 56px;
+     border-radius: 50%;
+-    background: #0066ff; 
+-    color: #fff; 
++    background: #0066ff;
++    color: #fff;
+     border: none;
+-    font-size: 24px; 
+-    cursor: pointer; 
++    font-size: 24px;
++    cursor: pointer;
+     z-index: 9998;
+     box-shadow: 0 4px 20px rgba(0,102,255,0.4);
+     transition: 0.2s;
+ }
+-.chatbot__btn:hover { transform: scale(1.1); }
++.chatbot__btn:hover { transform: translateX(-50%) scale(1.1); }
+ .chatbot__window {
+-    position: fixed; bottom: 90px; right: 20px;
+-    width: 360px; max-width: 90vw; height: 480px;
++    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
++    width: 360px; max-width: 92vw; height: 480px; max-height: 70vh;
+     background: #fff; border-radius: 16px;
+     box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+-    z-index: 9998; display: flex; flex-direction: column;
++    z-index: 9999; display: flex; flex-direction: column;
+     overflow: hidden;
+ }
++@media (max-width: 480px) {
++    .chatbot__btn { bottom: 70px; }
++    .chatbot__window { bottom: 135px; }
++}
+ .chatbot__header {
+     background: #0066ff; color: #fff; padding: 14px 16px;
+     display: flex; justify-content: space-between; align-items: center;
+diff --git a/shopxand-react/src/App.js b/shopxand-react/src/App.js
+index ad88297..b960f49 100644
+--- a/shopxand-react/src/App.js
++++ b/shopxand-react/src/App.js
+@@ -31,7 +31,7 @@ import Wishlist from './components/Wishlist';
+ import QuickOrder from './components/QuickOrder';
+ import Profile from './components/Profile';
+ 
+-const API_URL = 'http://localhost:3000/api';
++const API_URL = '/api';
+ 
+ // Внутренний компонент (имеет доступ к контекстам)
+ function AppContent() {
+diff --git a/shopxand-react/src/components/Auth.js b/shopxand-react/src/components/Auth.js
+index 553ec61..06b7e9b 100644
+--- a/shopxand-react/src/components/Auth.js
++++ b/shopxand-react/src/components/Auth.js
+@@ -1,6 +1,6 @@
+ import React, { useState } from 'react';
+ 
+-const API_URL = 'http://localhost:3000/api';
++const API_URL = '/api';
+ 
+ function Auth({ onLogin, onClose }) {
+   const [isLogin, setIsLogin] = useState(true);
+diff --git a/shopxand-react/src/components/Quickview.js b/shopxand-react/src/components/Quickview.js
+index b76e35c..873ea66 100644
+--- a/shopxand-react/src/components/Quickview.js
++++ b/shopxand-react/src/components/Quickview.js
+@@ -37,7 +37,7 @@ function Quickview({ product, onClose, onAddToCart, onUpdateProduct, products, u
+ 
+   useEffect(() => {
+     if (!product?._id) return;
+-    fetch('http://localhost:3000/api/reviews')
++    fetch('/api/reviews')
+       .then(r => r.json())
+       .then(data => {
+         const productReviews = data.reviews?.[product._id] || [];
+@@ -76,7 +76,7 @@ function Quickview({ product, onClose, onAddToCart, onUpdateProduct, products, u
+     setReviewPhoto(null);
+ 
+     // Отправляем на сервер
+-    fetch('http://localhost:3000/api/reviews', {
++    fetch('/api/reviews', {
+       method: 'POST',
+       headers: { 'Content-Type': 'application/json' },
+       body: JSON.stringify({
+@@ -115,7 +115,7 @@ function Quickview({ product, onClose, onAddToCart, onUpdateProduct, products, u
+   };
+ 
+   const sendReview = (reviewData) => {
+-    fetch('http://localhost:3000/api/reviews', {
++    fetch('/api/reviews', {
+       method: 'POST',
+       headers: { 'Content-Type': 'application/json' },
+       body: JSON.stringify({

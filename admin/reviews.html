@@ -41,9 +41,6 @@
    
    <!-- Список отзывов -->
    <div style="display:flex;gap:10px;margin-bottom:16px;">
-  <button onclick="loadReviews('pending')" class="btn-sm" style="background:#ff9100;color:#fff;">Ожидают</button>
-  <button onclick="loadReviews('approved')" class="btn-sm" style="background:#00c853;color:#fff;">Одобрены</button>
-  <button onclick="loadReviews('rejected')" class="btn-sm" style="background:#ff4757;color:#fff;">Отклонены</button>
   <button onclick="loadReviews('all')" class="btn-sm">Все</button>
    </div>
    
@@ -52,7 +49,7 @@
     <script src="js/admin.js"></script>
     <script>
    checkAdmin();
-   loadReviews('pending');
+   loadReviews('all');
     </script>
 </body>
 </html>

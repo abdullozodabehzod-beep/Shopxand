@@ -1,7 +1,7 @@
 const currencies = {
-  TJS: { symbol: 'смн', rate: 1, flag: '🇹🇯', name: 'Сомони' },
-  USD: { symbol: '$', rate: 0.09, flag: '🇺🇸', name: 'Доллар' },
-  RUB: { symbol: '₽', rate: 8.5, flag: '🇷🇺', name: 'Рубль' },
+  TJS: { symbol: 'смн', rate: 1, name: 'Сомони' },
+  USD: { symbol: '$', rate: 0.09, name: 'Доллар' },
+  RUB: { symbol: '₽', rate: 8.5, name: 'Рубль' },
 };
 
 export const getPrice = (price, currency) => {

@@ -1,21 +1,19 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import PageTopBar from '../components/PageTopBar';
+import { showToast } from '../utils/toast';
 
 function Contact() {
   const { tr } = useLanguage();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
 
   const handleSubmit = (e) => {
     e.preventDefault();
     
     if (!name || !phone) {
-      setToastMessage('❌ ' + tr('Заполните имя и телефон'));
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 3000);
+      showToast(tr('Заполните имя и телефон'), 'error');
       return;
     }
 
@@ -26,9 +24,7 @@ function Contact() {
     window.open(`https://wa.me/992300003230?text=${text}`, '_blank');
     
     // Показываем уведомление
-    setToastMessage('✅ ' + tr('Открываем WhatsApp...'));
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
+    showToast(tr('Открываем WhatsApp...'), 'success');
     
     // Очищаем форму
     setName('');
@@ -38,29 +34,10 @@ function Contact() {
 
   return (
     <div className="page-container">
-      {/* Toast уведомление */}
-      {showToast && (
-        <div style={{
-          position: 'fixed',
-          top: '20px',
-          right: '20px',
-          background: '#1a1a2e',
-          color: '#fff',
-          padding: '16px 24px',
-          borderRadius: '14px',
-          zIndex: 99999,
-          fontSize: '15px',
-          fontWeight: '600',
-          boxShadow: '0 10px 40px rgba(0,0,0,0.3)',
-          animation: 'slideInRight 0.3s ease',
-          maxWidth: '350px'
-        }}>
-          {toastMessage}
-        </div>
-      )}
+      <PageTopBar />
 
       <div className="page-hero" style={{background: 'linear-gradient(135deg, #00c853, #69f0ae)'}}>
-        <h1>📞 {tr('Контакты')}</h1>
+        <h1><i className="fa-solid fa-phone"></i> {tr('Контакты')}</h1>
         <p>{tr('Мы всегда на связи!')}</p>
       </div>
 
@@ -96,7 +73,7 @@ function Contact() {
         </div>
 
         <div className="contact-form-container">
-          <h2>📩 {tr('Напишите нам')}</h2>
+          <h2><i className="fa-solid fa-envelope"></i> {tr('Напишите нам')}</h2>
           <p style={{marginBottom: '15px', color: '#666', fontSize: '14px'}}>
             {tr('Заполните форму и вы будете перенаправлены в WhatsApp с готовым сообщением')}
           </p>

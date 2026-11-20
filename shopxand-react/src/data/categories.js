@@ -3,7 +3,7 @@
 
 export const BLOCKS = [
   {
-    key: 'women', icon: '👗', color: '#ff5d8f', color2: '#ffb199',
+    key: 'women', icon: 'fa-person-dress', color: '#ff5d8f', color2: '#ffb199',
     title: ['Женская одежда', 'Либоси занона', "Women's clothing"],
     cats: ['Женская одежда', 'Одежда'],
     items: [
@@ -20,7 +20,7 @@ export const BLOCKS = [
     ],
   },
   {
-    key: 'men', icon: '👔', color: '#3b82f6', color2: '#7dd3fc',
+    key: 'men', icon: 'fa-user-tie', color: '#3b82f6', color2: '#7dd3fc',
     title: ['Мужская одежда', 'Либоси мардона', "Men's clothing"],
     cats: ['Мужская одежда', 'Одежда'],
     items: [
@@ -37,7 +37,7 @@ export const BLOCKS = [
     ],
   },
   {
-    key: 'shoes', icon: '👟', color: '#f59e0b', color2: '#fde68a',
+    key: 'shoes', icon: 'fa-shoe-prints', color: '#f59e0b', color2: '#fde68a',
     title: ['Обувь', 'Пойафзол', 'Shoes'],
     cats: ['Обувь'],
     items: [
@@ -54,7 +54,7 @@ export const BLOCKS = [
     ],
   },
   {
-    key: 'accessories', icon: '👜', color: '#a855f7', color2: '#e9d5ff',
+    key: 'accessories', icon: 'fa-bag-shopping', color: '#a855f7', color2: '#e9d5ff',
     title: ['Аксессуары', 'Аксессуарҳо', 'Accessories'],
     cats: ['Аксессуары'],
     items: [
@@ -71,7 +71,7 @@ export const BLOCKS = [
     ],
   },
   {
-    key: 'electronics', icon: '🎧', color: '#0ea5e9', color2: '#a5f3fc',
+    key: 'electronics', icon: 'fa-headphones', color: '#0ea5e9', color2: '#a5f3fc',
     title: ['Электроника и гаджеты', 'Электроника ва гаҷетҳо', 'Electronics & gadgets'],
     cats: ['Электроника и гаджеты', 'Электроника', 'Компьютеры'],
     items: [
@@ -88,7 +88,7 @@ export const BLOCKS = [
     ],
   },
   {
-    key: 'beauty', icon: '💄', color: '#ec4899', color2: '#fbcfe8',
+    key: 'beauty', icon: 'fa-wand-magic-sparkles', color: '#ec4899', color2: '#fbcfe8',
     title: ['Косметика и товары красоты', 'Косметика ва молҳои зебоӣ', 'Cosmetics & beauty'],
     cats: ['Косметика и красота', 'Косметика'],
     items: [
@@ -105,7 +105,7 @@ export const BLOCKS = [
     ],
   },
   {
-    key: 'kids', icon: '🧸', color: '#22c55e', color2: '#bbf7d0',
+    key: 'kids', icon: 'fa-puzzle-piece', color: '#22c55e', color2: '#bbf7d0',
     title: ['Детские товары и игрушки', 'Молҳои кудакона ва бозичаҳо', 'Kids & toys'],
     cats: ['Детские товары и игрушки', 'Детские товары'],
     items: [
@@ -122,7 +122,7 @@ export const BLOCKS = [
     ],
   },
   {
-    key: 'home', icon: '🏠', color: '#14b8a6', color2: '#99f6e4',
+    key: 'home', icon: 'fa-kitchen-set', color: '#14b8a6', color2: '#99f6e4',
     title: ['Дом и кухня', 'Хона ва ошхона', 'Home & kitchen'],
     cats: ['Дом и кухня', 'Дом и сад'],
     items: [
@@ -139,7 +139,7 @@ export const BLOCKS = [
     ],
   },
   {
-    key: 'auto', icon: '🚗', color: '#ef4444', color2: '#fecaca',
+    key: 'auto', icon: 'fa-car', color: '#ef4444', color2: '#fecaca',
     title: ['Автомобильные товары', 'Молҳои автомобилӣ', 'Auto accessories'],
     cats: ['Автомобильные товары', 'Автотовары'],
     items: [
@@ -156,7 +156,7 @@ export const BLOCKS = [
     ],
   },
   {
-    key: 'sport', icon: '🏋️', color: '#f97316', color2: '#fed7aa',
+    key: 'sport', icon: 'fa-dumbbell', color: '#f97316', color2: '#fed7aa',
     title: ['Спорт и активный образ жизни', 'Варзиш ва тарзи ҳаёти фаъол', 'Sports & active lifestyle'],
     cats: ['Спорт и активный образ жизни', 'Спорт'],
     items: [

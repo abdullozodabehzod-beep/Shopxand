@@ -41,7 +41,7 @@ function CatalogPage({ onClose, onPickBlock, onPickItem }) {
                 style={{ '--c1': block.color, '--c2': block.color2 }}
               >
                 <button type="button" className="cat-card__head" aria-expanded={open} onClick={() => setOpenKey(open ? null : block.key)}>
-                  <span className="cat-card__icon">{block.icon}</span>
+                  <span className="cat-card__icon"><i className={'fa-solid ' + block.icon}></i></span>
                   <span className="cat-card__title">{pick(block.title, lang)}</span>
                   <i className="fas fa-chevron-down cat-card__chev"></i>
                 </button>

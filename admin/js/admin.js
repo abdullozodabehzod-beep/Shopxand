@@ -2,37 +2,69 @@
 // Админ-панель ShopXand
 // ============================================================
 
-const ADMIN_USER = 'admin';
-const ADMIN_PASS = 'shopxand2024';
-
 // Автовыбор API: localhost при разработке, Render в проде
 const API_URL =
   (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? 'http://localhost:3000/api'
     : 'https://shopxand-3.onrender.com/api';
 
-// ---------- ВХОД ----------
-document.getElementById('adminLoginForm')?.addEventListener('submit', function(e) {
-    e.preventDefault();
-    var user = document.getElementById('adminUser').value;
-    var pass = document.getElementById('adminPass').value;
+// ---------- КЛЮЧ АДМИНИСТРАТОРА ----------
+// Пароль проверяет сервер (переменная ADMIN_KEY на Render). В коде страницы пароля больше нет.
+var ADMIN_KEY_STORAGE = 'sx_admin_key';
 
-    if (user === ADMIN_USER && pass === ADMIN_PASS) {
-        localStorage.setItem('shopxand_admin', 'true');
-        window.location.href = 'dashboard.html';
-    } else {
-        document.getElementById('adminError').style.display = 'block';
+// Ко всем запросам к нашему API добавляем ключ администратора
+(function() {
+    var originalFetch = window.fetch.bind(window);
+    window.fetch = function(url, options) {
+        options = options || {};
+        if (String(url).indexOf(API_URL) === 0) {
+            options.headers = Object.assign({}, options.headers || {}, {
+                'x-admin-key': localStorage.getItem(ADMIN_KEY_STORAGE) || ''
+            });
+        }
+        return originalFetch(url, options).then(function(res) {
+            if (res.status === 403 && String(url).indexOf(API_URL) === 0 && document.getElementById('adminLoginForm') === null) {
+                localStorage.removeItem(ADMIN_KEY_STORAGE);
+                localStorage.removeItem('shopxand_admin');
+                window.location.href = 'index.html';
+            }
+            return res;
+        });
+    };
+})();
+
+// ---------- ВХОД ----------
+document.getElementById('adminLoginForm')?.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var key = document.getElementById('adminPass').value;
+    var errorBox = document.getElementById('adminError');
+    errorBox.style.display = 'none';
+
+    try {
+        var res = await fetch(API_URL + '/users', { headers: { 'x-admin-key': key } });
+        var data = await res.json().catch(function() { return {}; });
+        if (res.ok) {
+            localStorage.setItem(ADMIN_KEY_STORAGE, key);
+            localStorage.setItem('shopxand_admin', 'true');
+            window.location.href = 'dashboard.html';
+            return;
+        }
+        errorBox.textContent = data.error || 'Неверный ключ администратора';
+    } catch (err) {
+        errorBox.textContent = 'Сервер недоступен. Подождите минуту и попробуйте снова.';
     }
+    errorBox.style.display = 'block';
 });
 
 function checkAdmin() {
-    if (!localStorage.getItem('shopxand_admin')) {
+    if (!localStorage.getItem('shopxand_admin') || !localStorage.getItem(ADMIN_KEY_STORAGE)) {
         window.location.href = 'index.html';
     }
 }
 
 function logoutAdmin() {
     localStorage.removeItem('shopxand_admin');
+    localStorage.removeItem(ADMIN_KEY_STORAGE);
     window.location.href = 'index.html';
 }
 
@@ -231,7 +263,7 @@ async function loadUsersAdmin() {
 
 async function loadOrdersAdmin() {
     try {
-        var res = await fetch(API_URL + '/orders');
+        var res = await fetch(API_URL + '/orders/admin/all');
         var data = await res.json();
         var tbody = document.getElementById('ordersTable');
         if (!tbody) return;
@@ -244,8 +276,8 @@ async function loadOrdersAdmin() {
                 '<td><span class="badge badge--blue">' + o.status + '</span></td>' +
                 '<td>' + new Date(o.date).toLocaleDateString('ru-RU') + '</td>' +
                 '<td>' +
-                    '<button class="btn-sm btn-sm--green" onclick="updateStatus(\'' + o.id + '\', \'completed\')">✅</button> ' +
-                    '<button class="btn-sm btn-sm--red" onclick="updateStatus(\'' + o.id + '\', \'cancelled\')">❌</button>' +
+                    '<button class="btn-sm btn-sm--green" onclick="updateStatus(\'' + o.id + '\', \'completed\')">Доставлен</button> ' +
+                    '<button class="btn-sm btn-sm--red" onclick="updateStatus(\'' + o.id + '\', \'cancelled\')">Отмена</button>' +
                 '</td>' +
             '</tr>';
         }).join('');
@@ -271,7 +303,7 @@ async function updateStatus(orderId, status) {
 // ОТЗЫВЫ (сохранено из старого admin.js)
 // ============================================================
 
-var currentReviewFilter = 'pending';
+var currentReviewFilter = 'all';
 
 async function loadReviews(filter) {
     currentReviewFilter = filter;
@@ -291,12 +323,12 @@ async function loadReviews(filter) {
 
         list.innerHTML = reviews.map(function(r) {
             var stars = '';
-            for (var i = 1; i <= 5; i++) stars += i <= r.rating ? '⭐' : '☆';
+            for (var i = 1; i <= 5; i++) stars += i <= r.rating ? '★' : '☆';
             return '<div style="background:#fff;padding:14px;border-radius:10px;margin-bottom:8px;">' +
                 '<strong>' + (r.name || 'Гость') + '</strong> ' + stars + ' ' + r.rating + '/5' +
-                '<p>' + r.text + '</p>' +
+                '<p>' + String(r.text || '').replace(/</g, '&lt;') + (r.hasPhoto ? ' <em>(с фото)</em>' : '') + '</p>' +
                 '<small>' + new Date(r.date).toLocaleString('ru-RU') + '</small>' +
-                '<br><button class="btn-sm" onclick="deleteReviewById(\'' + r.id + '\')">🗑️ Удалить</button>' +
+                '<br><button class="btn-sm" onclick="deleteReviewById(\'' + r.id + '\')">Удалить</button>' +
             '</div>';
         }).join('');
     } catch (err) {

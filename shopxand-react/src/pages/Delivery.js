@@ -1,49 +1,51 @@
 import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import PageTopBar from '../components/PageTopBar';
 
 function Delivery() {
   const { tr } = useLanguage();
   return (
     <div className="page-container">
+      <PageTopBar />
       <div className="page-hero" style={{background: 'linear-gradient(135deg, #0066ff, #4d94ff)'}}>
-        <h1>🚚 {tr('Доставка и оплата')}</h1>
+        <h1><i className="fa-solid fa-truck-fast"></i> {tr('Доставка и оплата')}</h1>
         <p>{tr('Удобные способы получения вашего заказа')}</p>
       </div>
 
       <div className="page-content">
-        <h2>📦 {tr('Как мы доставляем')}</h2>
+        <h2><i className="fa-solid fa-box"></i> {tr('Как мы доставляем')}</h2>
         
         <div className="info-cards">
           <div className="info-card">
-            <div className="info-card__icon">🇨🇳</div>
+            <div className="info-card__icon"><i className="fa-solid fa-industry"></i></div>
             <h3>{tr('Заказ из Китая')}</h3>
             <p>{tr('Мы заказываем товар напрямую от производителей в Китае')}</p>
             <span className="info-card__time">{tr('1-3 дня')}</span>
           </div>
           
           <div className="info-card">
-            <div className="info-card__icon">✈️</div>
+            <div className="info-card__icon"><i className="fa-solid fa-plane"></i></div>
             <h3>{tr('Международная доставка')}</h3>
             <p>{tr('Товар отправляется в Таджикистан авиа или наземным транспортом')}</p>
             <span className="info-card__time">{tr('7-10 дней')}</span>
           </div>
           
           <div className="info-card">
-            <div className="info-card__icon">📦</div>
+            <div className="info-card__icon"><i className="fa-solid fa-box"></i></div>
             <h3>{tr('Прибытие в Душанбе')}</h3>
             <p>{tr('Товар проходит таможню и прибывает на наш склад')}</p>
             <span className="info-card__time">{tr('2-3 дня')}</span>
           </div>
           
           <div className="info-card">
-            <div className="info-card__icon">🏠</div>
+            <div className="info-card__icon"><i className="fa-solid fa-house"></i></div>
             <h3>{tr('Доставка вам')}</h3>
             <p>{tr('Курьер доставляет заказ прямо к вашей двери')}</p>
             <span className="info-card__time">{tr('1-2 дня')}</span>
           </div>
         </div>
 
-        <h2>🚗 {tr('Способы доставки по Душанбе')}</h2>
+        <h2><i className="fa-solid fa-car-side"></i> {tr('Способы доставки по Душанбе')}</h2>
         
         <div className="delivery-options">
           <div className="delivery-option">
@@ -56,9 +58,9 @@ function Delivery() {
               <span className="delivery-option__price">{tr('30 сомони')}</span>
             </div>
             <ul>
-              <li>✅ {tr('Доставка в удобное время')}</li>
-              <li>✅ {tr('Предварительный звонок курьера')}</li>
-              <li>✅ {tr('Возможность проверки товара')}</li>
+              <li><i className="fa-solid fa-circle-check"></i> {tr('Доставка в удобное время')}</li>
+              <li><i className="fa-solid fa-circle-check"></i> {tr('Предварительный звонок курьера')}</li>
+              <li><i className="fa-solid fa-circle-check"></i> {tr('Возможность проверки товара')}</li>
             </ul>
           </div>
 
@@ -72,9 +74,9 @@ function Delivery() {
               <span className="delivery-option__price">{tr('50 сомони')}</span>
             </div>
             <ul>
-              <li>✅ {tr('Самая быстрая доставка')}</li>
-              <li>✅ {tr('Приоритетная обработка')}</li>
-              <li>✅ {tr('Доставка день-в-день')}</li>
+              <li><i className="fa-solid fa-circle-check"></i> {tr('Самая быстрая доставка')}</li>
+              <li><i className="fa-solid fa-circle-check"></i> {tr('Приоритетная обработка')}</li>
+              <li><i className="fa-solid fa-circle-check"></i> {tr('Доставка день-в-день')}</li>
             </ul>
           </div>
 
@@ -88,14 +90,14 @@ function Delivery() {
               <span className="delivery-option__price delivery-option__price--free">{tr('Бесплатно')}</span>
             </div>
             <ul>
-              <li>✅ {tr('Адрес уточняется после заказа')}</li>
-              <li>✅ {tr('Экономия на доставке')}</li>
-              <li>✅ {tr('Гибкое время получения')}</li>
+              <li><i className="fa-solid fa-circle-check"></i> {tr('Адрес уточняется после заказа')}</li>
+              <li><i className="fa-solid fa-circle-check"></i> {tr('Экономия на доставке')}</li>
+              <li><i className="fa-solid fa-circle-check"></i> {tr('Гибкое время получения')}</li>
             </ul>
           </div>
         </div>
 
-        <h2>💳 {tr('Способы оплаты')}</h2>
+        <h2><i className="fa-solid fa-credit-card"></i> {tr('Способы оплаты')}</h2>
         
         <div className="payment-methods">
           <div className="payment-method">
@@ -124,7 +126,7 @@ function Delivery() {
         </div>
 
         <div className="page-faq">
-          <h2>❓ {tr('Частые вопросы')}</h2>
+          <h2><i className="fa-solid fa-circle-question"></i> {tr('Частые вопросы')}</h2>
           
           <details className="faq-item">
             <summary>{tr('Сколько ждать заказ?')}</summary>
@@ -143,7 +145,7 @@ function Delivery() {
         </div>
 
         <div className="page-cta">
-          <a href="/" className="cta-btn">🛍️ {tr('Перейти к покупкам')}</a>
+          <a href="/" className="cta-btn"><i className="fa-solid fa-bag-shopping"></i> {tr('Перейти к покупкам')}</a>
         </div>
       </div>
     </div>

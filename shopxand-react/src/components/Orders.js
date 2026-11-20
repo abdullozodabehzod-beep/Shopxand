@@ -37,7 +37,7 @@ function Orders({ orders, onClose, onDelete, onCancel }) {
         <div className="orders-panel__body">
           {orders.length === 0 ? (
             <div className="orders-panel__empty">
-              <span className="orders-panel__empty-icon">📦</span>
+              <span className="orders-panel__empty-icon"><i className="fa-solid fa-box-open"></i></span>
               <h4>{tr('У вас пока нет заказов')}</h4>
             </div>
           ) : (
@@ -47,7 +47,7 @@ function Orders({ orders, onClose, onDelete, onCancel }) {
                   <div>
                     <span className="order-card__number">{order.id}</span>
                     <div className="order-card__date">{new Date(order.date).toLocaleDateString('ru-RU')}</div>
-                    <div className="order-card__customer">👤 {order.customer?.name}</div>
+                    <div className="order-card__customer"><i className="fa-solid fa-user"></i> {order.customer?.name}</div>
                   </div>
                   <span className={`order-card__status order-card__status--${order.status === 'completed' ? 'completed' : order.status === 'cancelled' ? 'cancelled' : 'processing'}`}>
                     {order.status === 'completed' ? tr('Доставлен') : order.status === 'cancelled' ? tr('Отменён') : tr('В обработке')}
@@ -149,7 +149,7 @@ function Orders({ orders, onClose, onDelete, onCancel }) {
           }} onClick={e => e.stopPropagation()}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
               <h3 style={{margin:0}}>{tr('Заказ')} {details.id}</h3>
-              <button onClick={() => setDetails(null)} style={{background:'none',border:'none',fontSize:20,cursor:'pointer'}}>✕</button>
+              <button onClick={() => setDetails(null)} style={{background:'none',border:'none',fontSize:20,cursor:'pointer'}}><i className="fa-solid fa-xmark"></i></button>
             </div>
             
             <div style={{background:'#f8f9fb',borderRadius:12,padding:16,marginBottom:12}}>

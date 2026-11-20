@@ -1,15 +1,14 @@
-const fs = require('fs');
-const path = require('path');
+const mongoose = require('mongoose');
 
-const REVIEWS_FILE = path.join(__dirname, '..', 'data', 'reviews.json');
+const reviewSchema = new mongoose.Schema({
+    productId: { type: String, index: true },
+    userId: String,
+    name: { type: String, default: 'Гость' },
+    rating: { type: Number, min: 1, max: 5 },
+    text: { type: String, default: '' },
+    photo: { type: String, default: '' },
+    status: { type: String, default: 'approved' },
+    date: { type: Date, default: Date.now }
+});
 
-function getReviews() {
-    if (!fs.existsSync(REVIEWS_FILE)) return [];
-    return JSON.parse(fs.readFileSync(REVIEWS_FILE, 'utf-8'));
-}
-
-function saveReviews(reviews) {
-    fs.writeFileSync(REVIEWS_FILE, JSON.stringify(reviews, null, 2));
-}
-
-module.exports = { getReviews, saveReviews };
+module.exports = mongoose.model('Review', reviewSchema);

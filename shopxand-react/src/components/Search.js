@@ -140,7 +140,7 @@ function Search({ products, onSearchSelect, onSearch, onPhoto, onVoice }) {
                 }}
               >
                 <div className="search-suggestions__item-img">
-                  {product.img ? <img src={product.img} alt="" /> : <span>📦</span>}
+                  {product.img ? <img src={product.img} alt="" /> : <span><i className="fa-solid fa-image"></i></span>}
                 </div>
                 <div className="search-suggestions__item-info">
                   <div 

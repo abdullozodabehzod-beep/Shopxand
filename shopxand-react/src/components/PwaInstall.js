@@ -53,7 +53,7 @@ function PwaInstall() {
         <button className="pwa-install-btn__action" onClick={handleInstall}>
           <i className="fas fa-download"></i> {tr('Установить')}
         </button>
-        <button className="pwa-install-btn__dismiss" onClick={() => setShowInstall(false)}>✕</button>
+        <button className="pwa-install-btn__dismiss" onClick={() => setShowInstall(false)}><i className="fa-solid fa-xmark"></i></button>
       </div>
     </div>
   );

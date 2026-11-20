@@ -7,6 +7,11 @@ function VoiceSearch({ onSearch, onClose }) {
   const [transcript, setTranscript] = useState('');
   const [status, setStatus] = useState('idle');
   const recognitionRef = useRef(null);
+  // Всегда вызываем самую свежую функцию поиска (иначе она «помнит» пустой список товаров)
+  const onSearchRef = useRef(onSearch);
+  const onCloseRef = useRef(onClose);
+  onSearchRef.current = onSearch;
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -25,8 +30,8 @@ function VoiceSearch({ onSearch, onClose }) {
         if (result.isFinal) {
           setStatus('ok');
           setTimeout(() => {
-            onSearch(text);
-            onClose();
+            onSearchRef.current(text);
+            onCloseRef.current();
           }, 1000);
         }
       };
@@ -45,7 +50,7 @@ function VoiceSearch({ onSearch, onClose }) {
     return () => {
       if (recognitionRef.current) recognitionRef.current.stop();
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleListening = () => {
     if (!recognitionRef.current) {
@@ -66,9 +71,9 @@ function VoiceSearch({ onSearch, onClose }) {
   };
 
   const renderStatus = () => {
-    if (status === 'ok') return '✅ ' + tr('Распознано!');
-    if (status === 'listening') return '🎤 ' + tr('Говорите...');
-    if (status.startsWith('error:')) return '❌ ' + tr('Ошибка:') + ' ' + status.slice(6);
+    if (status === 'ok') return tr('Распознано!');
+    if (status === 'listening') return tr('Говорите...');
+    if (status.startsWith('error:')) return tr('Ошибка:') + ' ' + status.slice(6);
     return tr('Нажмите и говорите');
   };
 
@@ -85,7 +90,7 @@ function VoiceSearch({ onSearch, onClose }) {
     <div className="voice-search active">
       <div className="voice-search__overlay" onClick={onClose}></div>
       <div className="voice-search__modal">
-        <button className="voice-search__close" onClick={onClose}>✕</button>
+        <button className="voice-search__close" onClick={onClose}><i className="fa-solid fa-xmark"></i></button>
         
         <div className="voice-search__icon" onClick={toggleListening}>
           <div className={`voice-search__pulse ${isListening ? 'active' : ''}`}></div>
@@ -109,7 +114,7 @@ function VoiceSearch({ onSearch, onClose }) {
           <div className="voice-search__commands-grid">
             {voiceCommands.map((cmd, i) => (
               <button key={i} onClick={() => { onSearch(cmd.query); onClose(); }}>
-                🗣 {tr(cmd.text)}
+                <i className="fa-solid fa-quote-left"></i> {tr(cmd.text)}
               </button>
             ))}
           </div>

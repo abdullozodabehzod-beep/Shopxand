@@ -5,9 +5,9 @@ function LanguageModal({ onClose }) {
   const { lang, switchLanguage } = useLanguage();
 
   const languages = [
-    { code: 'ru', name: 'Русский', native: 'Russian', flag: '🇷🇺' },
-    { code: 'tg', name: 'Тоҷикӣ', native: 'Tajik', flag: '🇹🇯' },
-    { code: 'en', name: 'English', native: 'Английский', flag: '🇺🇸' }
+    { code: 'ru', name: 'Русский', native: 'Russian', flag: 'RU' },
+    { code: 'tg', name: 'Тоҷикӣ', native: 'Tajik', flag: 'TJ' },
+    { code: 'en', name: 'English', native: 'Английский', flag: 'EN' }
   ];
 
   return (

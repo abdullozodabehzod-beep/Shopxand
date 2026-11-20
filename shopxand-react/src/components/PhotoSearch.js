@@ -62,7 +62,7 @@ function PhotoSearch({ products, onProductSelect, onClose }) {
       <div className="photo-search-modal__overlay" onClick={onClose}></div>
       <div className="photo-search-modal__content">
         <div className="photo-search-modal__header">
-          <h3>📸 {tr('Поиск по фото')}</h3>
+          <h3><i className="fa-solid fa-camera"></i> {tr('Поиск по фото')}</h3>
           <button className="photo-search-modal__close" onClick={onClose}>
             <i className="fas fa-times"></i>
           </button>

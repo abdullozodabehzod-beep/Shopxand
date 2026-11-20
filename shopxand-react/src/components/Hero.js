@@ -78,7 +78,7 @@ function Hero() {
                 <p>{tr('Скидки до 30%')}</p>
               </div>
               <span className="hero__banner-icon">
-                🔌
+                <i className="fa-solid fa-plug"></i>
               </span>
             </div>
             <div className="hero__banner" style={{background: 'linear-gradient(135deg, #fce4ec, #f8bbd0)'}}>
@@ -87,7 +87,7 @@ function Hero() {
                 <p>{tr('Скоро выйдут')}</p>
               </div>
               <span className="hero__banner-icon">
-                👶
+                <i className="fa-solid fa-baby"></i>
               </span>
             </div>
             <div className="hero__banner" style={{background: 'linear-gradient(135deg, #f3e5f5, #e1bee7)'}}>
@@ -96,7 +96,7 @@ function Hero() {
                 <p>{tr('Бесплатная доставка')}</p>
               </div>
               <span className="hero__banner-icon">
-                💖
+                <i className="fa-solid fa-heart"></i>
               </span>
             </div>
             <div className="hero__banner" style={{background: 'linear-gradient(135deg, #e8eaf6, #c5cae9)'}}>
@@ -105,7 +105,7 @@ function Hero() {
                 <p>{tr('Комфорт')}</p>
               </div>
               <span className="hero__banner-icon">
-                🏠
+                <i className="fa-solid fa-house"></i>
               </span>
             </div>
           </div>

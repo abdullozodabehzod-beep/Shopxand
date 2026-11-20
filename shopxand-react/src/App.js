@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { CurrencyProvider, useCurrency } from './context/CurrencyContext';
+import { ThemeProvider } from './context/ThemeContext';
 import Header from './components/Header';
 import Hero from './components/Hero';
 import Quickview from './components/Quickview';
@@ -13,54 +14,86 @@ import BottomNav from './components/BottomNav';
 import Favorites from './components/Favorites';
 import CatalogPage from './components/CatalogPage';
 import ResultsPage from './components/ResultsPage';
-import { useBackClose } from './utils/backClose';
-import { pick, matchesItem } from './data/categories';
-import { sendOrderToTelegram } from './components/TelegramOrder';
 import PhotoSearch from './components/PhotoSearch';
-import { initGA, initYM } from './utils/analytics';
+import TelegramButton from './components/TelegramButton';
+import PwaInstall from './components/PwaInstall';
+import Wishlist from './components/Wishlist';
+import Profile from './components/Profile';
+import Footer from './components/Footer';
 import Delivery from './pages/Delivery';
 import About from './pages/About';
 import Contact from './pages/Contact';
-import Footer from './components/Footer';
-import ChatWidget from './components/ChatWidget';
-import TelegramButton from './components/TelegramButton';
-import PwaInstall from './components/PwaInstall';
+import { useBackClose } from './utils/backClose';
+import { apiFetch } from './utils/api';
+import { showToast } from './utils/toast';
+import { pick, matchesItem } from './data/categories';
+import { initGA, initYM } from './utils/analytics';
 import { initPixel, trackEvent } from './utils/pixel';
-import { ThemeProvider } from './context/ThemeContext';
-import Wishlist from './components/Wishlist';
-import Profile from './components/Profile';
 
-const API_URL = '/api';
+const GUEST_KEY = 'sx_data_guest';
+const userKey = (u) => 'sx_data_' + (u ? u.id : 'guest');
+
+function readSaved(key) {
+  try {
+    const d = JSON.parse(localStorage.getItem(key) || '{}') || {};
+    return { cart: Array.isArray(d.cart) ? d.cart : [], favorites: Array.isArray(d.favorites) ? d.favorites : [] };
+  } catch (e) { return { cart: [], favorites: [] }; }
+}
+
+// В аккаунт сохраняем только нужные поля товара
+const slim = (p) => ({
+  _id: p._id, name: p.name, price: p.price, oldPrice: p.oldPrice, img: p.img, cat: p.cat,
+  rating: p.rating, reviews: p.reviews, inStock: p.inStock, quantity: p.quantity,
+  selectedSize: p.selectedSize, selectedColor: p.selectedColor, material: p.material, season: p.season, style: p.style
+});
+
+const lineKey = (p) => [p._id, p.selectedSize || '', p.selectedColor || ''].join('|');
+const lineId = (i) => i.lineId || lineKey(i);
+
+function addLine(list, product, qty) {
+  const q = Math.max(1, Math.min(99, parseInt(qty, 10) || 1));
+  const key = lineKey(product);
+  if (list.some(i => lineId(i) === key)) {
+    return list.map(i => lineId(i) === key ? { ...i, quantity: Math.min(99, (i.quantity || 1) + q) } : i);
+  }
+  return [...list, { ...product, lineId: key, quantity: q }];
+}
+
+const unionBy = (a, b, keyFn) => {
+  const seen = new Set(a.map(keyFn));
+  return [...a, ...b.filter(x => !seen.has(keyFn(x)))];
+};
 
 // Внутренний компонент (имеет доступ к контекстам)
 function AppContent() {
   const { formatPrice } = useCurrency();
   const { tr, lang } = useLanguage();
-  const [catalogOpen, setCatalogOpen] = useState(false);
-  const [results, setResults] = useState(null);
-  
-  const [showPhotoSearch, setShowPhotoSearch] = useState(false);
-  const [activeCategory, setActiveCategory] = useState(null);
+
   const [products, setProducts] = useState([]);
-  const [filteredProducts, setFilteredProducts] = useState([]);
-  const [cart, setCart] = useState([]);
+  const [productsState, setProductsState] = useState('loading'); // loading | ready | error
+  const [slowServer, setSlowServer] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(10);
+
+  const [cart, setCart] = useState(() => readSaved(GUEST_KEY).cart);
+  const [favorites, setFavorites] = useState(() => readSaved(GUEST_KEY).favorites);
   const [orders, setOrders] = useState([]);
   const [user, setUser] = useState(null);
+
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [results, setResults] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [showCart, setShowCart] = useState(false);
   const [showCheckout, setShowCheckout] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
   const [showOrders, setShowOrders] = useState(false);
-  const [favorites, setFavorites] = useState([]);
   const [showFavorites, setShowFavorites] = useState(false);
-  const [showMobileMenu, setShowMobileMenu] = useState(false);
-  const [toast, setToast] = useState(null);
-  const [showLogout, setShowLogout] = useState(false);
-  const [showWishlist, setShowWishlist] = useState(false);
-  const [savedAddress, setSavedAddress] = useState(null);
-   const currencyContext = useCurrency();
-const [visibleCount, setVisibleCount] = useState(10);
   const [showProfile, setShowProfile] = useState(false);
+  const [showWishlist, setShowWishlist] = useState(false);
+  const [showPhotoSearch, setShowPhotoSearch] = useState(false);
+  const [showLogout, setShowLogout] = useState(false);
+
+  const syncReady = useRef(false);
+  const afterLogin = useRef(null);
 
   // Кнопка «Назад» на телефоне закрывает верхнее окно
   useBackClose(catalogOpen, () => setCatalogOpen(false));
@@ -77,222 +110,345 @@ const [visibleCount, setVisibleCount] = useState(10);
 
   // Пока открыт каталог или результаты — прячем плавающие кнопки и нижнее меню
   useEffect(() => {
-    document.body.classList.toggle('sx-fullscreen', catalogOpen || !!results);
+    document.body.classList.toggle('sx-fullscreen', catalogOpen || !!results || showProfile);
     return () => document.body.classList.remove('sx-fullscreen');
-  }, [catalogOpen, results]);
+  }, [catalogOpen, results, showProfile]);
 
-  useEffect(() => { initGA(); initYM(); }, []);
-  useEffect(() => { initPixel(); }, []);
+  useEffect(() => { initGA(); initYM(); initPixel(); }, []);
 
-  const deleteOrder = (orderId) => {
-    if (window.confirm(tr('Удалить заказ?'))) {
-      setOrders(prev => prev.filter(o => o.id !== orderId));
-      fetch(API_URL + '/orders/' + orderId, { method: 'DELETE' });
-    }
+  // ---------- Товары ----------
+  const loadProducts = () => {
+    setProductsState('loading');
+    setSlowServer(false);
+    const slowTimer = setTimeout(() => setSlowServer(true), 6000);
+    apiFetch('/products').then(res => {
+      clearTimeout(slowTimer);
+      if (res.ok && res.data && res.data.products) {
+        const fixed = res.data.products.map(p => ({ ...p, img: p.img && !p.img.startsWith('http') && !p.img.startsWith('/') ? '/' + p.img : p.img }));
+        setProducts(fixed);
+        setProductsState('ready');
+      } else {
+        setProductsState('error');
+      }
+    });
+    return () => clearTimeout(slowTimer);
+  };
+  useEffect(() => loadProducts(), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Обновить товар (например, после нового отзыва) во всех списках
+  const updateProduct = (updated) => {
+    setProducts(prev => prev.map(p => p._id === updated._id ? { ...p, ...updated } : p));
+    setSelectedProduct(prev => prev && prev._id === updated._id ? { ...prev, ...updated } : prev);
+    setResults(prev => prev ? { ...prev, list: prev.list.map(p => p._id === updated._id ? { ...p, ...updated } : p) } : prev);
+    setFavorites(prev => prev.map(p => p._id === updated._id ? { ...p, rating: updated.rating, reviews: updated.reviews } : p));
   };
 
-  const cancelOrder = (orderId) => {
-    const order = orders.find(o => o.id === orderId);
-    fetch(API_URL + '/orders/' + orderId, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'cancelled' }) })
-      .then(() => {
-        setOrders(prev => prev.map(o => o.id === orderId ? {...o, status: 'cancelled'} : o));
-        if (order) {
-          const BOT_TOKEN = '8265957442:AAFWnqXyl8TJJzZXsv3vxXRCuWwWd_aY9mE';
-          const CHAT_ID = '5282056467';
-          fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chat_id: CHAT_ID, text: `❌ КЛИЕНТ ОТМЕНИЛ ЗАКАЗ\n📦 ${order.id}\n👤 ${order.customer?.name}\n📞 ${order.customer?.phone}\n💰 ${order.total?.toLocaleString()} с.` })
-          });
-        }
-      });
+  // ---------- Вход ----------
+  useEffect(() => {
+    const token = localStorage.getItem('shopxand_token');
+    if (!token) return;
+    apiFetch('/auth/me').then(res => {
+      if (res.ok && res.data && res.data.user) setUser(res.data.user);
+      else if (res.status === 401 || res.status === 404) { localStorage.removeItem('shopxand_token'); localStorage.removeItem('shopxand_user'); }
+    });
+  }, []);
+
+  // После входа: объединяем корзину и избранное (с этого устройства, из аккаунта и с сервера) и загружаем заказы
+  useEffect(() => {
+    if (!user) { syncReady.current = false; return undefined; }
+    let cancelled = false;
+    (async () => {
+      const mine = readSaved(userKey(user));
+      const guest = readSaved(GUEST_KEY);
+      let serverCart = [], serverFav = [];
+      const res = await apiFetch('/user/data');
+      if (res.ok && res.data) { serverCart = res.data.cart || []; serverFav = res.data.favorites || []; }
+      if (cancelled) return;
+
+      setCart(prev => unionBy(unionBy(prev, guest.cart, lineId), unionBy(mine.cart, serverCart, lineId), lineId));
+      setFavorites(prev => unionBy(unionBy(prev, guest.favorites, i => i._id), unionBy(mine.favorites, serverFav, i => i._id), i => i._id));
+      localStorage.removeItem(GUEST_KEY);
+      syncReady.current = true;
+
+      const ord = await apiFetch('/orders');
+      if (!cancelled && ord.ok && ord.data) setOrders(ord.data.orders || []);
+
+      if (!cancelled && afterLogin.current) {
+        const action = afterLogin.current; afterLogin.current = null;
+        if (action === 'checkout') setShowCheckout(true);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [user && user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Сохраняем корзину и избранное: на устройстве сразу, в аккаунте — с небольшой задержкой
+  useEffect(() => {
+    if (user && !syncReady.current) return undefined;
+    const data = { cart: cart.map(slim), favorites: favorites.map(slim) };
+    try { localStorage.setItem(userKey(user), JSON.stringify(data)); } catch (e) { /* память переполнена */ }
+    if (!user) return undefined;
+    const timer = setTimeout(() => { apiFetch('/user/sync', { method: 'POST', body: JSON.stringify(data) }); }, 800);
+    return () => clearTimeout(timer);
+  }, [cart, favorites, user]);
+
+  // Цены и названия в корзине и избранном всегда актуальны
+  useEffect(() => {
+    if (products.length === 0) return;
+    const byId = new Map(products.map(p => [p._id, p]));
+    const refresh = (item) => {
+      const fresh = byId.get(item._id);
+      if (!fresh) return item;
+      return { ...item, name: fresh.name, img: item.img || fresh.img, oldPrice: fresh.oldPrice, rating: fresh.rating, reviews: fresh.reviews, inStock: fresh.inStock };
+    };
+    setCart(prev => prev.map(refresh));
+    setFavorites(prev => prev.map(refresh));
+  }, [products]);
+
+  const handleLogin = (loggedUser) => {
+    setUser(loggedUser);
+    showToast(tr('Добро пожаловать') + ', ' + loggedUser.name + '!');
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem('shopxand_token');
+    localStorage.removeItem('shopxand_user');
+    syncReady.current = false;
+    setUser(null); setCart([]); setFavorites([]); setOrders([]);
+    setShowLogout(false); setShowProfile(false); setShowOrders(false); setShowFavorites(false);
+    showToast(tr('Вы вышли из аккаунта'), 'info');
+  };
+
+  // ---------- Корзина и избранное ----------
+  const addToCart = (product) => {
+    setCart(prev => addLine(prev, slim(product), product.quantity));
+    trackEvent('AddToCart', { content_name: product.name, content_ids: [product._id], content_type: 'product', value: product.price, currency: 'TJS' });
+    showToast(product.name + ' ' + tr('добавлен!'));
+  };
+  const removeFromCart = (id) => setCart(prev => prev.filter(i => lineId(i) !== id));
   const updateCartQuantity = (id, newQty) => {
-    if (newQty <= 0) { setCart(prev => prev.filter(i => i._id !== id)); return; }
-    setCart(prev => prev.map(i => i._id === id ? {...i, quantity: newQty} : i));
+    if (newQty <= 0) { removeFromCart(id); return; }
+    setCart(prev => prev.map(i => lineId(i) === id ? { ...i, quantity: Math.min(99, newQty) } : i));
   };
 
-  const showToast = (message) => {
-    const toast = document.createElement('div');
-    toast.textContent = message;
-    toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1a1a2e;color:#fff;padding:12px 24px;border-radius:30px;z-index:9999;font-weight:600;';
-    document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 3000);
+  const toggleFavorite = (product) => {
+    const exists = favorites.some(i => i._id === product._id);
+    setFavorites(prev => exists ? prev.filter(i => i._id !== product._id) : [...prev, slim(product)]);
+    showToast(exists ? tr('Удалено из избранного') : tr('Добавлено в избранное'), exists ? 'info' : 'success');
+  };
+  const isFavorite = (product) => favorites.some(i => i._id === product._id);
+
+  const openCart = () => setShowCart(true);
+  const handleCheckout = () => {
+    if (!user) {
+      afterLogin.current = 'checkout';
+      showToast(tr('Войдите в аккаунт, чтобы оформить заказ'), 'info');
+      setShowAuth(true);
+      return;
+    }
+    setShowCart(false);
+    setShowCheckout(true);
   };
 
+  // ---------- Заказы ----------
+  const placeOrder = async (data) => {
+    const payload = {
+      customer: { name: data.name, phone: data.phone, city: data.city, address: data.address, comment: data.comment || '' },
+      items: cart.map(i => ({ _id: i._id, name: i.name, quantity: i.quantity, selectedSize: i.selectedSize, selectedColor: i.selectedColor })),
+      delivery: data.delivery, payment: data.payment
+    };
+    const res = await apiFetch('/orders', { method: 'POST', body: JSON.stringify(payload) });
+    if (res.ok && res.data && res.data.order) {
+      const order = res.data.order;
+      setOrders(prev => [order, ...prev]);
+      setCart([]);
+      try { localStorage.setItem('shopxand_address', JSON.stringify({ city: data.city, address: data.address })); } catch (e) { /* ignore */ }
+      trackEvent('Purchase', { value: order.total, currency: 'TJS', content_ids: payload.items.map(i => i._id) });
+      return { ok: true, order };
+    }
+    return { ok: false, error: res.status === 0 ? tr('Нет связи с сервером') : (res.data && res.data.error) };
+  };
+
+  const cancelOrder = async (orderId) => {
+    const res = await apiFetch('/orders/' + orderId + '/cancel', { method: 'PUT' });
+    if (res.ok) setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: 'cancelled' } : o));
+    else showToast((res.data && res.data.error) || tr('Ошибка сервера'), 'error');
+  };
+
+  const deleteOrder = async (orderId) => {
+    const res = await apiFetch('/orders/' + orderId, { method: 'DELETE' });
+    if (res.ok) setOrders(prev => prev.filter(o => o.id !== orderId));
+    else showToast((res.data && res.data.error) || tr('Ошибка сервера'), 'error');
+  };
+
+  // ---------- Результаты и поиск ----------
   const openResults = (title, list) => setResults({ title, list });
   const handleViewAll = () => openResults(tr('Все товары'), products);
   const handleSelectCategory = (cat) => openResults(tr(cat), products.filter(p => p.cat === cat));
   const handleSelectBlock = (block) => openResults(pick(block.title, lang), products.filter(p => block.cats.includes(p.cat)));
   const handleSelectItem = (block, item) => openResults(pick(item, lang), products.filter(p => matchesItem(p, item[0])));
-
-  const showMore = () => {
-  setVisibleCount(prev => Math.min(prev + 10, filteredProducts.length));
-};
-
-const handleLogout = () => {
-  localStorage.removeItem('shopxand_token');
-  localStorage.removeItem('shopxand_user');
-  setUser(null);
-  setShowProfile(false);
-  setCart([]);
-  setOrders([]);
-};
-  const toggleFavorite = (product) => {
-    if (!user) { setShowAuth(true); return; }
-    setFavorites(prev => {
-      const exists = prev.find(i => i._id === product._id);
-      if (exists) return prev.filter(i => i._id !== product._id);
-      return [...prev, product];
-    });
-  };
-
-  useEffect(() => {
-    if (user) fetch(API_URL + '/orders').then(r => r.json()).then(data => setOrders(data.orders || []));
-  }, [user]);
-
-  useEffect(() => {
-    fetch(API_URL + '/products').then(r => r.json()).then(data => {
-      if (data.products) {
-        const fixed = data.products.map(p => ({ ...p, img: p.img && !p.img.startsWith('http') && !p.img.startsWith('/') ? '/' + p.img : p.img }));
-        setProducts(fixed); setFilteredProducts(fixed);
-      }
-    });
-  }, []);
-
-  useEffect(() => {
-    const token = localStorage.getItem('shopxand_token');
-    if (token) {
-      fetch(API_URL + '/auth/me', { headers: { 'Authorization': 'Bearer ' + token } })
-        .then(r => { if (!r.ok) { localStorage.removeItem('shopxand_token'); setUser(null); return; } return r.json(); })
-        .then(data => { if (data && data.user) setUser(data.user); })
-        .catch(() => { localStorage.removeItem('shopxand_token'); setUser(null); });
-    }
-  }, []);
-
-  useEffect(() => {
-    if ('Notification' in window && Notification.permission === 'default') setTimeout(() => { Notification.requestPermission(); }, 5000);
-  }, []);
-
-  useEffect(() => {
-    if (user) {
-      const saved = localStorage.getItem('shopxand_address');
-      if (saved) setSavedAddress(JSON.parse(saved));
-    }
-  }, [user]);
-
-  useEffect(() => {
-    try {
-        const subs = JSON.parse(localStorage.getItem('shopxand_subscriptions') || '[]');
-        // Можно показать активные подписки
-    } catch (err) {
-        console.log('Подписки недоступны');
-    }
-}, []);
-
-  const addToCart = (product) => {
-    if (!user) { setShowAuth(true); return; }
-    setCart(prev => {
-      const existing = prev.find(i => i._id === product._id);
-      if (existing) return prev.map(i => i._id === product._id ? {...i, quantity: i.quantity + 1} : i);
-      return [...prev, { ...product, quantity: 1 }];
-    });
-    trackEvent('AddToCart', { content_name: product.name, content_ids: [product._id], content_type: 'product', value: product.price, currency: 'TJS' });
-    showToast('✅ ' + product.name + ' ' + tr('добавлен!'));
-    if (window._cartTimer) clearTimeout(window._cartTimer);
-    window._cartTimer = setTimeout(() => {
-      if (cart.length > 0 && !showCheckout) sendPush('🛒 Вы забыли товары в корзине!', `У вас ${cart.length} товаров. Завершите заказ!`);
-    }, 30 * 60 * 1000);
-  };
-
-  const removeFromCart = (id) => setCart(prev => prev.filter(i => i._id !== id));
-
-  const sendPush = (title, body) => {
-    if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: '/img/icons/icon-192x192.png' });
-  };
-
-  const placeOrder = (orderData) => {
-    if (window._cartTimer) clearTimeout(window._cartTimer);
-    const order = { id: 'SX-' + Date.now().toString().slice(-8), customer: orderData, items: cart, total: cart.reduce((s, i) => s + i.price * i.quantity, 0) + 30, status: 'processing', date: new Date().toISOString() };
-    fetch(API_URL + '/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(order) });
-    sendOrderToTelegram(order);
-    sendPush('📦 Заказ принят!', `Заказ ${order.id} на сумму ${order.total.toLocaleString()} с.`);
-    trackEvent('Purchase', { value: order.total, currency: 'TJS', content_ids: cart.map(i => i._id) });
-    setOrders(prev => [order, ...prev]); setCart([]); setShowCheckout(false);
-  };
-
   const searchProducts = (query) => products.filter(p => (p.name || '').toLowerCase().includes(query.toLowerCase()) || (p.cat || '').toLowerCase().includes(query.toLowerCase()));
   const handleSearch = (query) => {
     if (!query || !query.trim()) return;
-    openResults('🔍 ' + query.trim(), searchProducts(query.trim()));
+    openResults(query.trim(), searchProducts(query.trim()));
   };
 
-  const handleSearchSelect = (query) => {
-    openResults('🔍 ' + query, searchProducts(query));
-  };
+  const showMore = () => setVisibleCount(prev => Math.min(prev + 10, products.length));
 
-  const renderCard = (product) => (
-    <div key={product._id || product.id} className="product-card" onClick={() => setSelectedProduct(product)}><div className="product-card__img"><img src={product.img} alt={product.name} /><button className="product-card__fav" onClick={(e) => { e.stopPropagation(); toggleFavorite(product); }}><i className={`${favorites.some(f => f._id === product._id) ? 'fas' : 'far'} fa-heart`}></i></button>{product.oldPrice && (<span className="product-card__badge">-{Math.round((1 - product.price / product.oldPrice) * 100)}%</span>)}</div><div className="product-card__body"><span className="product-card__cat">{tr(product.cat)}</span><h3 className="product-card__name">{product.name}</h3><div className="product-card__rating"><i className="fas fa-star"></i><span>{product.rating || '0'}</span><span className="product-card__reviews">({product.reviews || 0} {tr('отзывов')})</span></div><div className="product-card__price">
-          {product.oldPrice && <span className="product-card__price-old">{formatPrice(product.oldPrice)}</span>}
-          <span className="product-card__price-current">{formatPrice(product.price)}</span>
-        </div><button className="product-card__cart-btn" onClick={(e) => { e.stopPropagation(); addToCart(product); }}><i className="fas fa-shopping-cart"></i> {tr('В корзину')}</button></div></div>
-  );
+  const renderCard = (product) => {
+    const fav = isFavorite(product);
+    const discount = product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : 0;
+    return (
+      <div key={product._id || product.id} className="product-card" onClick={() => setSelectedProduct(product)}>
+        <div className="product-card__img">
+          <img src={product.img} alt={product.name} loading="lazy" />
+          <button className={`product-card__fav ${fav ? 'is-active' : ''}`} onClick={(e) => { e.stopPropagation(); toggleFavorite(product); }} aria-label={tr('Избранное')} aria-pressed={fav}>
+            <i className={`${fav ? 'fas' : 'far'} fa-heart`}></i>
+          </button>
+          {discount > 0 && <span className="product-card__badge">-{discount}%</span>}
+        </div>
+        <div className="product-card__body">
+          <span className="product-card__cat">{tr(product.cat)}</span>
+          <h3 className="product-card__name">{product.name}</h3>
+          <div className="product-card__rating">
+            <i className="fas fa-star"></i><span>{Math.min(5, Number(product.rating) || 0)}</span>
+            <span className="product-card__reviews">({product.reviews || 0} {tr('отзывов')})</span>
+          </div>
+          <div className="product-card__price">
+            {product.oldPrice && <span className="product-card__price-old">{formatPrice(product.oldPrice)}</span>}
+            <span className="product-card__price-current">{formatPrice(product.price)}</span>
+          </div>
+          <button className="product-card__cart-btn" onClick={(e) => { e.stopPropagation(); addToCart(product); }}>
+            <i className="fas fa-shopping-cart"></i> {tr('В корзину')}
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   const path = window.location.pathname;
-  if (path === '/delivery') return <Delivery />;
-  if (path === '/about') return <About />;
-  if (path === '/contact') return <Contact />;
+  if (path === '/delivery') return <LanguageGate><Delivery /></LanguageGate>;
+  if (path === '/about') return <LanguageGate><About /></LanguageGate>;
+  if (path === '/contact') return <LanguageGate><Contact /></LanguageGate>;
+
+  const openProfile = () => { if (user) setShowProfile(true); else setShowAuth(true); };
+  const cartCount = cart.reduce((s, i) => s + (i.quantity || 1), 0);
 
   return (
     <ThemeProvider>
       <div className="App">
-        <Header onOpenCatalog={() => setCatalogOpen(true)} onOpenWishlist={() => setShowWishlist(true)} user={user} onOpenAuth={() => setShowAuth(true)} onOpenCart={() => { if (!user) { setShowAuth(true); return; } setShowCart(true); }} onSearch={handleSearch} products={products} onProductSelect={setSelectedProduct} onOpenFavorites={() => setShowFavorites(true)} onOpenOrders={() => { if (!user) { setShowAuth(true); return; } setShowOrders(true); }} setShowPhotoSearch={setShowPhotoSearch} onSelectCategory={handleSelectCategory} onSelectBlock={handleSelectBlock} onSelectItem={handleSelectItem} setShowLogout={setShowLogout} onOpenMobileMenu={() => setShowMobileMenu(true)} onSearchSelect={handleSearchSelect} onOpenProfile={() => setShowProfile(true)}/>
+        <Header
+          user={user} cartCount={cartCount}
+          onOpenCatalog={() => setCatalogOpen(true)}
+          onOpenWishlist={() => setShowWishlist(true)}
+          onOpenAuth={() => setShowAuth(true)}
+          onOpenCart={openCart}
+          onSearch={handleSearch} onSearchSelect={handleSearch}
+          products={products}
+          onOpenFavorites={() => setShowFavorites(true)}
+          onOpenOrders={() => { if (!user) { setShowAuth(true); return; } setShowOrders(true); }}
+          setShowPhotoSearch={setShowPhotoSearch}
+          onSelectCategory={handleSelectCategory} onSelectBlock={handleSelectBlock} onSelectItem={handleSelectItem}
+          onOpenProfile={openProfile}
+        />
         <Hero />
-        <section className="products"><div className="container"><div className="products__header"><h2 className="products__title">{tr('Популярные товары')}</h2><a href="#" className="products__all" onClick={(e) => { e.preventDefault(); handleViewAll(); }}>{tr('Смотреть все')} <i className="fas fa-arrow-right"></i></a></div>{filteredProducts.length === 0 && products.length > 0 && (<div className="products__empty"><span>🛍️</span><h3>{tr('Пока нет товаров в этом разделе')}</h3><p>{tr('Скоро здесь появятся новые товары')}</p><button onClick={handleViewAll}>{tr('Показать все товары')}</button></div>)}
-<div className="products__grid">{filteredProducts.slice(0, visibleCount).map(renderCard)}</div>
-  {visibleCount < filteredProducts.length && (
-              <div style={{textAlign:'center', marginTop:'20px'}}>
-                <button 
-                  onClick={showMore}
-                  style={{
-                    padding: '14px 40px',
-                    background: '#0066ff',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '10px',
-                    fontSize: '16px',
-                    fontWeight: '700',
-                    cursor: 'pointer'
-                  }}
-                >
-                  {tr('Показать ещё')} ({filteredProducts.length - visibleCount} {tr('товаров')})
-                </button>
+
+        <section className="products">
+          <div className="container">
+            <div className="products__header">
+              <h2 className="products__title">{tr('Популярные товары')}</h2>
+              <a href="#" className="products__all" onClick={(e) => { e.preventDefault(); handleViewAll(); }}>{tr('Смотреть все')} <i className="fas fa-arrow-right"></i></a>
+            </div>
+
+            {productsState === 'loading' && (
+              <>
+                <div className="products__grid">
+                  {Array.from({ length: 8 }).map((_, i) => (
+                    <div key={i} className="product-card product-card--skeleton"><div className="skeleton skeleton--img"></div><div className="skeleton skeleton--line"></div><div className="skeleton skeleton--line skeleton--short"></div><div className="skeleton skeleton--btn"></div></div>
+                  ))}
+                </div>
+                {slowServer && <p className="products__hint"><i className="fa-solid fa-hourglass-half"></i> {tr('Сервер просыпается, подождите немного…')}</p>}
+              </>
+            )}
+
+            {productsState === 'error' && (
+              <div className="products__empty">
+                <span><i className="fa-solid fa-wifi"></i></span>
+                <h3>{tr('Не удалось загрузить товары')}</h3>
+                <p>{tr('Проверьте интернет и попробуйте ещё раз')}</p>
+                <button type="button" onClick={loadProducts}>{tr('Повторить')}</button>
               </div>
-            )}</div></section>
+            )}
+
+            {productsState === 'ready' && products.length === 0 && (
+              <div className="products__empty">
+                <span><i className="fa-solid fa-bag-shopping"></i></span>
+                <h3>{tr('Пока нет товаров')}</h3>
+                <p>{tr('Скоро здесь появятся новые товары')}</p>
+              </div>
+            )}
+
+            {productsState === 'ready' && products.length > 0 && (
+              <>
+                <div className="products__grid">{products.slice(0, visibleCount).map(renderCard)}</div>
+                {visibleCount < products.length && (
+                  <div className="products__more">
+                    <button type="button" onClick={showMore}>{tr('Показать ещё')} ({products.length - visibleCount} {tr('товаров')})</button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </section>
+
         {catalogOpen && <CatalogPage onClose={() => setCatalogOpen(false)} onPickBlock={handleSelectBlock} onPickItem={handleSelectItem} />}
         {results && <ResultsPage title={results.title} list={results.list} renderCard={renderCard} onClose={() => setResults(null)} />}
-        {selectedProduct && <Quickview product={selectedProduct} products={products} user={user} onClose={() => setSelectedProduct(null)} onAddToCart={addToCart} />}
+        {selectedProduct && <Quickview product={selectedProduct} user={user} onClose={() => setSelectedProduct(null)} onAddToCart={addToCart} isFavorite={isFavorite(selectedProduct)} onToggleFavorite={toggleFavorite} onUpdateProduct={updateProduct} />}
         {showFavorites && <Favorites favorites={favorites} onRemove={(id) => setFavorites(prev => prev.filter(i => i._id !== id))} onAddToCart={addToCart} onClose={() => setShowFavorites(false)} />}
-        {showCart && <Cart cart={cart} onRemove={removeFromCart} onCheckout={() => { setShowCart(false); setShowCheckout(true); }} onClose={() => setShowCart(false)} onUpdateQuantity={updateCartQuantity} />}
+        {showCart && <Cart cart={cart} onRemove={removeFromCart} onCheckout={handleCheckout} onClose={() => setShowCart(false)} onUpdateQuantity={updateCartQuantity} />}
         {showCheckout && <Checkout cart={cart} user={user} onPlaceOrder={placeOrder} onClose={() => setShowCheckout(false)} />}
-        {showAuth && <Auth onLogin={(user) => { setUser(user); showToast('✅ ' + tr('Добро пожаловать') + ', ' + user.name + '!'); }} onClose={() => setShowAuth(false)} />}
+        {showAuth && <Auth onLogin={handleLogin} onClose={() => setShowAuth(false)} />}
         {showOrders && <Orders orders={orders} onClose={() => setShowOrders(false)} onDelete={deleteOrder} onCancel={cancelOrder} />}
         {showPhotoSearch && <PhotoSearch products={products} onProductSelect={(p) => setSelectedProduct(p)} onClose={() => setShowPhotoSearch(false)} />}
-        {showProfile && <Profile user={user} onClose={() => setShowProfile(false)} onLogout={handleLogout} onUpdateUser={setUser} />}
-        <PwaInstall /><ChatWidget /><TelegramButton /><Footer />
-        <BottomNav onOpenCatalog={() => setCatalogOpen(true)} onOpenCart={() => { if (!user) { setShowAuth(true); return; } setShowCart(true); }} onOpenFavorites={() => setShowFavorites(true)} onOpenOrders={() => { if (!user) { setShowAuth(true); return; } setShowOrders(true); }} cartCount={cart.reduce((s, i) => s + i.quantity, 0)} onOpenMenu={() => setShowMobileMenu(true)} user={user} setShowAuth={setShowAuth} />
+        {showWishlist && <Wishlist onClose={() => setShowWishlist(false)} onAddToCart={addToCart} />}
+        {showProfile && user && (
+          <Profile
+            user={user} orders={orders} favoritesCount={favorites.length} cartCount={cartCount}
+            onClose={() => setShowProfile(false)} onLogout={() => setShowLogout(true)} onUpdateUser={setUser}
+            onOpenOrders={() => setShowOrders(true)} onOpenFavorites={() => setShowFavorites(true)}
+            onOpenWishlist={() => setShowWishlist(true)} onOpenCart={openCart}
+          />
+        )}
+
+        <PwaInstall /><TelegramButton /><Footer />
+        <BottomNav
+          onOpenCatalog={() => setCatalogOpen(true)} onOpenCart={openCart}
+          onOpenFavorites={() => setShowFavorites(true)}
+          onOpenOrders={() => { if (!user) { setShowAuth(true); return; } setShowOrders(true); }}
+          cartCount={cartCount} user={user} onOpenProfile={openProfile}
+        />
+
         {showLogout && (
           <div className="logout-modal active">
             <div className="logout-modal__overlay" onClick={() => setShowLogout(false)}></div>
-            <div className="logout-modal__content"><div className="logout-modal__icon"><i className="fas fa-sign-out-alt"></i></div><h3>{tr('Вы точно хотите выйти?')}</h3><p>{tr('Ваши корзина и избранное сохранятся')}</p>
-              <div className="logout-modal__actions"><button className="logout-modal__btn logout-modal__btn--cancel" onClick={() => setShowLogout(false)}>{tr('Отмена')}</button><button className="logout-modal__btn logout-modal__btn--confirm" onClick={() => { localStorage.removeItem('shopxand_token'); localStorage.removeItem('shopxand_user'); setUser(null); setCart([]); setFavorites([]); setOrders([]); setShowLogout(false); setToast('👋 ' + tr('Вы вышли из аккаунта')); setTimeout(() => setToast(null), 2000); }}><i className="fas fa-check"></i> {tr('Выйти')}</button></div>
+            <div className="logout-modal__content">
+              <div className="logout-modal__icon"><i className="fas fa-sign-out-alt"></i></div>
+              <h3>{tr('Вы точно хотите выйти?')}</h3>
+              <p>{tr('Ваши корзина и избранное сохранятся')}</p>
+              <div className="logout-modal__actions">
+                <button className="logout-modal__btn logout-modal__btn--cancel" onClick={() => setShowLogout(false)}>{tr('Отмена')}</button>
+                <button className="logout-modal__btn logout-modal__btn--confirm" onClick={handleLogout}><i className="fas fa-check"></i> {tr('Выйти')}</button>
+              </div>
             </div>
           </div>
         )}
-        {showWishlist && <Wishlist onClose={() => setShowWishlist(false)} onAddToCart={addToCart} />}
       </div>
     </ThemeProvider>
   );
+}
+
+// Страницы «Доставка», «О нас», «Контакты» тоже получают темы и язык
+function LanguageGate({ children }) {
+  return <ThemeProvider>{children}</ThemeProvider>;
 }
 
 // Внешний компонент с провайдерами
