@@ -43,6 +43,7 @@ mongoose.connect(config.MONGO_URI)
 
 if (!process.env.MONGO_URI) console.warn('ВНИМАНИЕ: MONGO_URI не задан в переменных окружения, используется значение по умолчанию.');
 if (!process.env.JWT_SECRET) console.warn('ВНИМАНИЕ: JWT_SECRET не задан в переменных окружения, используется значение по умолчанию.');
+if (!config.ANTHROPIC_API_KEY) console.warn('ИИ-помощник выключен: не задан ANTHROPIC_API_KEY.');
 if (!config.ADMIN_KEY) console.warn('ВНИМАНИЕ: ADMIN_KEY не задан — админка и заказы закрыты, пока вы его не добавите.');
 
 // ============================================
@@ -56,6 +57,7 @@ app.use('/api/reviews', require('./routes/reviews'));
 app.use('/api/user', require('./routes/userdata'));
 app.use('/api/email', require('./routes/email'));
 app.use('/api/telegram', require('./routes/telegram'));
+app.use('/api/assistant', require('./routes/assistant'));
 
 // ============================================
 // Загруженные фото товаров: с диска, а если файла нет — из базы

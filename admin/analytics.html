@@ -11,16 +11,17 @@
     <div class="admin-sidebar">
    <div class="admin-sidebar__logo">ShopXand Admin</div>
    <nav class="admin-sidebar__nav">
-  <a href="dashboard.html">📊 Панель</a>
-  <a href="orders.html">📦 Заказы</a>
-  <a href="products.html">🛍️ Товары</a>
-  <a href="reviews.html">⭐ Отзывы</a>
-  <a href="analytics.html" class="active">📈 Аналитика</a>
+  <a href="dashboard.html">Панель</a>
+  <a href="orders.html">Заказы</a>
+  <a href="products.html">Товары</a>
+  <a href="reviews.html">Отзывы</a>
+  <a href="analytics.html" class="active">Аналитика</a>
+  <a href="assistant.html">Помощник</a>
    </nav>
     </div>
     <div class="admin-main">
    <div class="admin-header">
-  <h1>📈 Аналитика продаж</h1>
+  <h1>Аналитика продаж</h1>
   <button onclick="logoutAdmin()">Выйти</button>
    </div>
    
@@ -47,18 +48,18 @@
    <!-- Графики -->
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
   <div style="background:#fff;padding:20px;border-radius:12px;">
- <h3 style="margin-bottom:16px;">📊 Продажи по дням</h3>
+ <h3 style="margin-bottom:16px;">Продажи по дням</h3>
  <canvas id="salesChart" height="200"></canvas>
   </div>
   <div style="background:#fff;padding:20px;border-radius:12px;">
- <h3 style="margin-bottom:16px;">🏆 Топ товаров</h3>
+ <h3 style="margin-bottom:16px;">Топ товаров</h3>
  <div id="topProducts"></div>
   </div>
    </div>
    
    <!-- Последние заказы -->
    <div style="background:#fff;padding:20px;border-radius:12px;">
-  <h3 style="margin-bottom:16px;">📋 Последние заказы</h3>
+  <h3 style="margin-bottom:16px;">Последние заказы</h3>
   <table class="admin-table">
  <thead>
 <tr>

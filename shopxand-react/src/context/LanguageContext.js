@@ -473,6 +473,26 @@ const dict = {
   'Ссылка скопирована': { tg: 'Истинод нусха шуд', en: 'Link copied' },
   'Поделиться': { tg: 'Мубодила кардан', en: 'Share' },
 
+  // ИИ-помощник
+  'Помощник': { tg: 'Ёрдамчӣ', en: 'Assistant' },
+  'Помощник ShopXand': { tg: 'Ёрдамчии ShopXand', en: 'ShopXand assistant' },
+  'Отвечает на вопросы о магазине': { tg: 'Ба саволҳо дар бораи мағоза ҷавоб медиҳад', en: 'Answers questions about the store' },
+  'Здравствуйте! Я помощник ShopXand. Помогу найти товар и отвечу на вопросы о магазине.': { tg: 'Салом! Ман ёрдамчии ShopXand ҳастам. Ба ёфтани мол кумак мекунам ва ба саволҳо дар бораи мағоза ҷавоб медиҳам.', en: 'Hello! I am the ShopXand assistant. I can help you find a product and answer questions about the store.' },
+  'Подберите подарок до 100 сомони': { tg: 'Тӯҳфа то 100 сомонӣ интихоб кунед', en: 'Suggest a gift under 100 somoni' },
+  'Сколько идёт доставка?': { tg: 'Расонидан чанд вақт мекашад?', en: 'How long does delivery take?' },
+  'Как оплатить заказ?': { tg: 'Фармоишро чӣ тавр пардохт кунам?', en: 'How do I pay for an order?' },
+  'Где мой заказ?': { tg: 'Фармоиши ман дар куҷост?', en: 'Where is my order?' },
+  'Напишите вопрос…': { tg: 'Саволро нависед…', en: 'Type your question…' },
+  'Отправить': { tg: 'Фиристодан', en: 'Send' },
+  'Новый чат': { tg: 'Сӯҳбати нав', en: 'New chat' },
+  'Помощник — ИИ и может ошибаться. Важное уточняйте у менеджера.': { tg: 'Ёрдамчӣ ҳушманди сунъӣ аст ва метавонад хато кунад. Масъалаҳои муҳимро аз менеҷер пурсед.', en: 'The assistant is an AI and can make mistakes. Please confirm important details with a manager.' },
+  'Помощник сейчас недоступен. Напишите менеджеру в WhatsApp.': { tg: 'Ёрдамчӣ ҳоло дастнорас аст. Ба менеҷер дар WhatsApp нависед.', en: 'The assistant is unavailable right now. Please write to a manager on WhatsApp.' },
+  'Помощник занят, попробуйте через минуту.': { tg: 'Ёрдамчӣ банд аст, пас аз як дақиқа кӯшиш кунед.', en: 'The assistant is busy, please try again in a minute.' },
+  'Слишком много сообщений. Попробуйте позже.': { tg: 'Паёмҳо хеле зиёд аст. Баъдтар кӯшиш кунед.', en: 'Too many messages. Please try again later.' },
+  'Написать менеджеру': { tg: 'Ба менеҷер нависед', en: 'Write to a manager' },
+  'Нет в наличии': { tg: 'Мавҷуд нест', en: 'Out of stock' },
+  'Помощник печатает': { tg: 'Ёрдамчӣ менависад', en: 'The assistant is typing' },
+
   // Вход и регистрация
   'Вход в аккаунт': { tg: 'Ворид шудан ба ҳисоб', en: 'Sign in to your account' },
   'Регистрация': { tg: 'Бақайдгирӣ', en: 'Sign up' },

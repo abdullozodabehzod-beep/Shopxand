@@ -20,6 +20,7 @@ import PwaInstall from './components/PwaInstall';
 import Wishlist from './components/Wishlist';
 import Profile from './components/Profile';
 import Footer from './components/Footer';
+import Assistant from './components/Assistant';
 import Delivery from './pages/Delivery';
 import About from './pages/About';
 import Contact from './pages/Contact';
@@ -420,6 +421,7 @@ function AppContent() {
         )}
 
         <PwaInstall /><TelegramButton /><Footer />
+        <Assistant products={products} onOpenProduct={setSelectedProduct} />
         <BottomNav
           onOpenCatalog={() => setCatalogOpen(true)} onOpenCart={openCart}
           onOpenFavorites={() => setShowFavorites(true)}

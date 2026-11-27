@@ -17,6 +17,12 @@ module.exports = {
     TELEGRAM_CHANNEL_ID: process.env.TELEGRAM_CHANNEL_ID || '',
     TELEGRAM_WEBHOOK_SECRET: process.env.TELEGRAM_WEBHOOK_SECRET || '',
 
+    // ИИ-помощник (Claude). Ключ создаётся на platform.claude.com. Без ключа помощник скрыт.
+    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || '',
+    ANTHROPIC_VERSION: process.env.ANTHROPIC_VERSION || '2026-10-21',
+    ASSISTANT_MODEL: process.env.ASSISTANT_MODEL || 'claude-haiku-5-5',
+    ASSISTANT_DAILY_LIMIT: parseInt(process.env.ASSISTANT_DAILY_LIMIT, 10) || 600,
+
     // Почта (Gmail, пароль приложения)
     EMAIL_USER: process.env.EMAIL_USER || '',
     EMAIL_PASS: process.env.EMAIL_PASS || '',

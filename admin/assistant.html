@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopXand Admin — Помощник</title>
+    <link rel="stylesheet" href="css/admin.css">
+    <style>
+        .box { background:#fff; border-radius:12px; padding:20px; margin-bottom:20px; box-shadow:0 2px 10px rgba(0,0,0,.05); }
+        .box h2 { margin:0 0 6px; font-size:18px; }
+        .hint { color:#6b7280; font-size:13px; margin:0 0 12px; line-height:1.5; }
+        textarea.big { width:100%; min-height:380px; padding:14px; border:2px solid #e4e9f2; border-radius:10px; font:14px/1.5 inherit; box-sizing:border-box; resize:vertical; }
+        textarea.small { width:100%; min-height:70px; padding:10px; border:2px solid #e4e9f2; border-radius:10px; font:14px/1.5 inherit; box-sizing:border-box; resize:vertical; }
+        .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+        .btn { padding:10px 18px; border:none; border-radius:8px; cursor:pointer; font-weight:700; background:#0066ff; color:#fff; }
+        .btn.gray { background:#eef1f6; color:#14213d; }
+        .btn.red { background:#fee2e2; color:#b91c1c; }
+        .status { display:inline-block; padding:5px 12px; border-radius:999px; font-weight:700; font-size:13px; }
+        .status.on { background:#dcfce7; color:#15803d; }
+        .status.off { background:#fee2e2; color:#b91c1c; }
+        .q { border:1px solid #e5e7eb; border-radius:10px; padding:14px; margin-top:12px; }
+        .q b { display:block; margin-bottom:4px; }
+        .q small { color:#6b7280; }
+        .chat { background:#f5f7fb; border-radius:10px; padding:12px; min-height:120px; max-height:360px; overflow-y:auto; }
+        .msg { padding:8px 12px; border-radius:12px; margin:6px 0; max-width:85%; white-space:pre-wrap; font-size:14px; }
+        .msg.me { background:#0066ff; color:#fff; margin-left:auto; }
+        .msg.bot { background:#fff; border:1px solid #e5e7eb; }
+        .prod { font-size:13px; color:#0057d9; margin:2px 0 6px 8px; }
+        #saved { color:#15803d; font-weight:700; display:none; }
+    </style>
+</head>
+<body>
+    <div class="admin-sidebar">
+        <div class="admin-sidebar__logo">ShopXand Admin</div>
+        <nav class="admin-sidebar__nav">
+            <a href="dashboard.html">Панель</a>
+            <a href="orders.html">Заказы</a>
+            <a href="products.html">Товары</a>
+            <a href="reviews.html">Отзывы</a>
+            <a href="analytics.html">Аналитика</a>
+            <a href="assistant.html" class="active">Помощник</a>
+        </nav>
+    </div>
+    <div class="admin-main">
+        <div class="admin-header">
+            <h1>ИИ-помощник</h1>
+            <button onclick="logoutAdmin()">Выйти</button>
+        </div>
+
+        <div class="box">
+            <h2>Состояние</h2>
+            <p>Помощник: <span id="status" class="status off">проверяю…</span></p>
+            <p class="hint" id="statusHint"></p>
+        </div>
+
+        <div class="box">
+            <h2>Чему научен помощник</h2>
+            <p class="hint">Пишите простым текстом: условия доставки и оплаты, возврат, контакты, ответы на частые вопросы. Помощник отвечает только по этому тексту и по каталогу товаров из базы. Всё, чего здесь нет, он не знает и честно скажет об этом. Товары добавлять сюда не нужно: он ищет их в каталоге сам.</p>
+            <textarea id="knowledge" class="big" maxlength="20000"></textarea>
+            <div class="row">
+                <button class="btn" onclick="saveKnowledge()">Сохранить</button>
+                <span id="count" class="hint" style="margin:0"></span>
+                <span id="saved">Сохранено, помощник уже использует новый текст</span>
+            </div>
+        </div>
+
+        <div class="box">
+            <h2>Вопросы без ответа</h2>
+            <p class="hint">Сюда попадают вопросы покупателей, на которые помощник не нашёл ответа. Напишите ответ, он добавится в базу знаний, и помощник начнёт отвечать на такой вопрос сам.</p>
+            <div id="unanswered"></div>
+        </div>
+
+        <div class="box">
+            <h2>Проверить помощника</h2>
+            <p class="hint">Задайте вопрос как покупатель. Проверьте: ответы по магазину, поиск товара, и отказ на посторонние темы (например, «какая погода» или «реши задачу»).</p>
+            <div class="chat" id="chat"></div>
+            <div class="row">
+                <input id="testInput" type="text" placeholder="Вопрос..." style="flex:1;min-width:200px;padding:11px;border:2px solid #e4e9f2;border-radius:8px;" maxlength="500">
+                <button class="btn" onclick="sendTest()">Отправить</button>
+                <button class="btn gray" onclick="clearTest()">Очистить</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/admin.js"></script>
+    <script>
+        checkAdmin();
+        var testHistory = [];
+
+        async function loadStatus() {
+            var el = document.getElementById('status');
+            var hint = document.getElementById('statusHint');
+            try {
+                var res = await fetch(API_URL + '/assistant/status');
+                var data = await res.json();
+                if (data.enabled) {
+                    el.textContent = 'включён'; el.className = 'status on'; hint.textContent = 'Покупатели видят кнопку «Помощник» на сайте.';
+                } else {
+                    el.textContent = 'выключен'; el.className = 'status off';
+                    hint.textContent = 'Чтобы включить, добавьте переменную ANTHROPIC_API_KEY в Render (Environment). Пока её нет, кнопка на сайте скрыта.';
+                }
+            } catch (e) { el.textContent = 'нет связи'; }
+        }
+
+        async function loadKnowledge() {
+            var res = await fetch(API_URL + '/assistant/knowledge');
+            var data = await res.json();
+            document.getElementById('knowledge').value = data.text || '';
+            updateCount();
+        }
+        function updateCount() {
+            var n = document.getElementById('knowledge').value.length;
+            document.getElementById('count').textContent = n + ' / 20000 символов';
+        }
+        document.getElementById('knowledge').addEventListener('input', updateCount);
+
+        async function saveKnowledge() {
+            var text = document.getElementById('knowledge').value;
+            var res = await fetch(API_URL + '/assistant/knowledge', {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text })
+            });
+            var data = await res.json().catch(function () { return {}; });
+            if (res.ok) {
+                var ok = document.getElementById('saved'); ok.style.display = 'inline';
+                setTimeout(function () { ok.style.display = 'none'; }, 3500);
+            } else { alert(data.error || 'Не удалось сохранить'); }
+        }
+
+        async function loadUnanswered() {
+            var box = document.getElementById('unanswered');
+            box.textContent = '';
+            var res = await fetch(API_URL + '/assistant/unanswered');
+            var data = await res.json();
+            var items = data.items || [];
+            if (items.length === 0) { var p = document.createElement('p'); p.className = 'hint'; p.textContent = 'Пока таких вопросов нет.'; box.appendChild(p); return; }
+            items.forEach(function (it) {
+                var wrap = document.createElement('div'); wrap.className = 'q';
+                var b = document.createElement('b'); b.textContent = it.question; wrap.appendChild(b);
+                var s = document.createElement('small'); s.textContent = 'Спросили раз: ' + it.count; wrap.appendChild(s);
+                var ta = document.createElement('textarea'); ta.className = 'small'; ta.placeholder = 'Ваш ответ покупателям...'; ta.style.marginTop = '8px'; wrap.appendChild(ta);
+                var row = document.createElement('div'); row.className = 'row';
+                var save = document.createElement('button'); save.className = 'btn'; save.textContent = 'Добавить в базу знаний';
+                save.onclick = async function () {
+                    var r = await fetch(API_URL + '/assistant/unanswered/' + it.id + '/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answer: ta.value }) });
+                    var d = await r.json().catch(function () { return {}; });
+                    if (r.ok) { loadUnanswered(); loadKnowledge(); } else { alert(d.error || 'Не удалось сохранить'); }
+                };
+                var del = document.createElement('button'); del.className = 'btn red'; del.textContent = 'Удалить';
+                del.onclick = async function () { await fetch(API_URL + '/assistant/unanswered/' + it.id, { method: 'DELETE' }); loadUnanswered(); };
+                row.appendChild(save); row.appendChild(del); wrap.appendChild(row);
+                box.appendChild(wrap);
+            });
+        }
+
+        function addMsg(kind, text) {
+            var chat = document.getElementById('chat');
+            var d = document.createElement('div'); d.className = 'msg ' + kind; d.textContent = text; chat.appendChild(d);
+            chat.scrollTop = chat.scrollHeight;
+        }
+        async function sendTest() {
+            var input = document.getElementById('testInput');
+            var text = input.value.trim(); if (!text) return;
+            input.value = ''; addMsg('me', text); testHistory.push({ role: 'user', content: text });
+            try {
+                var res = await fetch(API_URL + '/assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: testHistory, lang: 'ru' }) });
+                var data = await res.json().catch(function () { return {}; });
+                if (res.ok && data.reply) {
+                    testHistory.push({ role: 'assistant', content: data.reply });
+                    addMsg('bot', data.reply);
+                    (data.products || []).forEach(function (p) { var d = document.createElement('div'); d.className = 'prod'; d.textContent = 'Товар: ' + p.name + ' — ' + p.price + ' смн'; document.getElementById('chat').appendChild(d); });
+                } else {
+                    addMsg('bot', 'Ошибка: ' + (data.error || res.status));
+                    testHistory.pop();
+                }
+            } catch (e) { addMsg('bot', 'Нет связи с сервером'); testHistory.pop(); }
+        }
+        function clearTest() { testHistory = []; document.getElementById('chat').textContent = ''; }
+        document.getElementById('testInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendTest(); });
+
+        loadStatus(); loadKnowledge(); loadUnanswered();
+    </script>
+</body>
+</html>
